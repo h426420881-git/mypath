@@ -1,0 +1,850 @@
+/* ================= My Path — منصة دربي التعليمية =================
+   نسخة المرحلة الأولى: هوية + رئيسية + حساب + تبويبات جاهزة
+   تطوير: Eng.Hamza Aldous
+================================================================= */
+(function () {
+  'use strict';
+
+  /* ---------------- ثوابت ---------------- */
+  var EXAM_DATE = new Date('2027-06-15T08:00:00');
+  var JOURNEY_START = new Date('2026-09-01T00:00:00');
+  var DAYS = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  var CORE = ['اللغة العربية', 'اللغة الإنجليزية', 'التربية الإسلامية'];
+  var BRANCHES = {
+    'علمي': ['الرياضيات', 'الفيزياء', 'الكيمياء', 'العلوم الحياتية'].concat(CORE, ['التكنولوجيا']),
+    'أدبي': ['اللغة العربية', 'اللغة الإنجليزية', 'التربية الإسلامية', 'التاريخ', 'الجغرافيا', 'الثقافة العامة', 'الرياضيات', 'التكنولوجيا'],
+    'ريادة': CORE.concat(['الرياضيات', 'التكنولوجيا', 'الريادة والأعمال', 'الإدارة والاقتصاد']),
+    'صناعي': ['اللغة العربية', 'اللغة الإنجليزية', 'التربية الإسلامية', 'الرياضيات', 'الفيزياء', 'التكنولوجيا', 'التدريب العملي'],
+    'شرعي': ['اللغة العربية', 'اللغة الإنجليزية', 'التربية الإسلامية', 'الرياضيات', 'التفسير والحديث', 'الفقه', 'التوحيد']
+  };
+  var AVATARS = ['spark', 'moon', 'sun', 'book', 'gem', 'target', 'cards', 'dove', 'timer', 'bot'];
+  var SOON = [
+    ['exam', 'بنك الأسئلة', 'أسئلة اختيار من متعدد لكل درس، مع تصحيح فوري.'],
+    ['timer', 'الامتحانات الإلكترونية', 'محاكاة امتحان وزاري بمؤقت وتصحيح تلقائي.'],
+    ['cards', 'بطاقات المراجعة', 'تكرار متباعد يثبّت المعلومة.'],
+    ['x', 'بنك الأخطاء', 'سجّل كل سؤال غلطت فيه وراجعه قبل الامتحان.'],
+    ['doc', 'الحائط الخاص', 'مساحتك تكتب فيها، والمساعد يحلّل كتابتك إذا طلبت.'],
+    ['chart', 'تقرير الأسبوع', 'كم ذاكرت، وشو أنجزت، وكيف بتتحسن.']
+  ];
+
+  var LS_ACC = 'mypath:accounts';
+  var LS_SESS = 'mypath:session';
+  var LS_DATA = 'mypath:data:';
+  var LS_THEME = 'mypath:theme';
+  var ADMIN_HASH = 'e8a01cef9556cd08df700b756d781672f9745de53f1f4a239188aa33363931ad';
+
+  /* ---------------- أدوات ---------------- */
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function todayKey(d) { d = d || new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  var BUILD = 8;
+  var MAX_MB = 25;
+  function arNum(n) { return String(n).replace(/\d/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; }); }
+  function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function load(k, d) { try { var r = localStorage.getItem(k); return r ? JSON.parse(r) : d; } catch (e) { return d; } }
+  function drop(k) { try { localStorage.removeItem(k); } catch (e) {} }
+
+  /* ---------- مخزن الملفات (IndexedDB) ---------- */
+  var _db = null;
+  function idbOpen() {
+    return new Promise(function (res, rej) {
+      if (!window.indexedDB) return rej(new Error('no-idb'));
+      if (_db) return res(_db);
+      var rq = indexedDB.open('mypath-files', 1);
+      rq.onupgradeneeded = function () { rq.result.createObjectStore('files'); };
+      rq.onsuccess = function () { _db = rq.result; res(_db); };
+      rq.onerror = function () { rej(rq.error || new Error('idb-open')); };
+    });
+  }
+  function idbPut(id, blob) {
+    return idbOpen().then(function (db) {
+      return new Promise(function (res, rej) {
+        var tx = db.transaction('files', 'readwrite');
+        tx.objectStore('files').put(blob, id);
+        tx.oncomplete = function () { res(true); };
+        tx.onerror = function () { rej(tx.error || new Error('idb-put')); };
+        tx.onabort = function () { rej(tx.error || new Error('idb-abort')); };
+      });
+    });
+  }
+  function idbGet(id) {
+    return idbOpen().then(function (db) {
+      return new Promise(function (res, rej) {
+        var tx = db.transaction('files', 'readonly');
+        var rq = tx.objectStore('files').get(id);
+        rq.onsuccess = function () { res(rq.result || null); };
+        rq.onerror = function () { rej(rq.error || new Error('idb-get')); };
+      });
+    });
+  }
+  function idbDel(id) {
+    return idbOpen().then(function (db) {
+      return new Promise(function (res) {
+        var tx = db.transaction('files', 'readwrite');
+        tx.objectStore('files').delete(id);
+        tx.oncomplete = function () { res(true); };
+        tx.onerror = function () { res(false); };
+      });
+    });
+  }
+  function dataURLtoBlob(d) {
+    try {
+      var parts = d.split(',');
+      var mime = (parts[0].match(/:(.*?);/) || [])[1] || 'application/octet-stream';
+      var bin = atob(parts[1]);
+      var arr = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      return new Blob([arr], { type: mime });
+    } catch (e) { return null; }
+  }
+  function blobUrlOpen(blob, name, download) {
+    var url = URL.createObjectURL(blob);
+    if (download) {
+      var a = document.createElement('a');
+      a.href = url; a.download = name || 'file';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 300000);
+      return;
+    }
+    var w = window.open(url, '_blank');
+    if (!w) {
+      var a2 = document.createElement('a');
+      a2.href = url; a2.download = name || 'file';
+      document.body.appendChild(a2); a2.click(); a2.remove();
+    }
+    setTimeout(function () { URL.revokeObjectURL(url); }, 300000);
+  }
+  function openLibFile(id, download) {
+    var rec = (S.library || []).filter(function (f) { return f.id === id; })[0];
+    if (!rec) return;
+    if (rec.data) {
+      var b = dataURLtoBlob(rec.data);
+      if (b) return blobUrlOpen(b, rec.name, download);
+    }
+    idbGet(id).then(function (blob) {
+      if (!blob) return toast('الملف مش محفوظ على هالجهاز');
+      blobUrlOpen(blob, rec.name, download);
+    }).catch(function () { toast('ما قدرنا نفتح الملف'); });
+  }
+  function migrateLibrary() {
+    if (!S || !S.library || !S.library.length) return;
+    var moved = false;
+    S.library.forEach(function (f) {
+      if (f.data) {
+        var b = dataURLtoBlob(f.data);
+        if (b) { idbPut(f.id, b).then(function () {}).catch(function () {}); f.hasFile = true; }
+        f.data = ''; moved = true;
+      }
+    });
+    if (moved) saveUser();
+  }
+  var deferredInstall = null;
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferredInstall = e;
+    var b = document.getElementById('installBtn');
+    if (b) { b.hidden = false; }
+    var c = document.getElementById('installCard');
+    if (c) { c.hidden = false; }
+    var ios = document.getElementById('installIos');
+    if (ios) { ios.hidden = true; }
+    var oth = document.getElementById('installOther');
+    if (oth) { oth.hidden = true; }
+  });
+  window.addEventListener('appinstalled', function () {
+    deferredInstall = null;
+    var c = document.getElementById('installCard');
+    if (c) { c.hidden = true; }
+    toast('انثبتت المنصة على شاشتك');
+  });
+
+  var toastT;
+  function toast(msg) {
+    var t = $('#toast'); t.innerHTML = '<div>' + esc(msg) + '</div>';
+    clearTimeout(toastT); toastT = setTimeout(function () { t.innerHTML = ''; }, 2600);
+  }
+  function hash(txt) {
+    if (window.crypto && crypto.subtle) {
+      return crypto.subtle.digest('SHA-256', new TextEncoder().encode(txt)).then(function (buf) {
+        return Array.prototype.map.call(new Uint8Array(buf), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+      });
+    }
+    var h = 0; for (var i = 0; i < txt.length; i++) { h = ((h << 5) - h + txt.charCodeAt(i)) | 0; }
+    return Promise.resolve('x' + (h >>> 0).toString(16));
+  }
+  function recCode() {
+    var abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', s = '';
+    for (var i = 0; i < 12; i++) { s += abc[Math.floor(Math.random() * abc.length)]; }
+    return s.slice(0, 4) + '-' + s.slice(4, 8) + '-' + s.slice(8, 12);
+  }
+
+  /* ---------------- الحالة ---------------- */
+  var CUR = null;       // الاسم المستعار
+  var S = null;         // بيانات المستخدم
+  var view = 'home';
+  var libFilter = 'الكل';
+  var libQuery = '';
+
+  function defaults(nick) {
+    return {
+      nick: nick,
+      name: nick,
+      avatar: '🚀',
+      branch: 'علمي',
+      goal: 120,
+      target: 90,
+      subjects: BRANCHES['علمي'].slice(),
+      theme: '',
+      log: {},            // { '2027-01-01': { 'الرياضيات': 45 } } بالدقائق
+      sched: [],          // [{id, day, subject, from, to}]
+      pledge: {},         // { '2027-01-01': { 'صلاة الفجر في وقتها': true } }
+      customPledge: [],
+      streak: { count: 0, last: '' },
+      marks: [],          // [{id, subject, mark, date}]
+      dream: { title: '', why: '' },
+      library: [],        // [{id, name, subject, kind, unit, size, data, date, by, hasFile}]
+      admin: false,       // صلاحية المشرف (الرفع للمكتبة) على هذا الجهاز
+      chat: []            // [{who, text, att}]
+    };
+  }
+
+  function saveUser() {
+    if (!CUR) return;
+    store(LS_DATA + CUR, S);
+  }
+  function accounts() { return load(LS_ACC, {}); }
+
+  /* ---------------- الدخول ---------------- */
+  function setAuthMode(mode) {
+    $$('.seg-b[data-auth]').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.auth === mode)); });
+    $('#signupOnly').hidden = mode !== 'signup';
+    $('#aGo').textContent = mode === 'signup' ? 'أنشئ الحساب' : 'دخول';
+    $('#authHint').textContent = mode === 'signup'
+      ? 'حسابك محفوظ على جهازك الآن، وبنزامنه على السحابة قريباً. بدون إيميل ولا رقم هوية.'
+      : 'ادخل باسمك المستعار وكلمة المرور.';
+    $('#authForm').dataset.mode = mode;
+    $('#recoverForm').hidden = true;
+    $('#authForm').hidden = false;
+    $('#forgotBtn').hidden = false;
+    hideErr();
+  }
+  function hideErr() { var e = $('#aErr'); e.hidden = true; e.textContent = ''; }
+  function showErr(m) { var e = $('#aErr'); e.textContent = m; e.hidden = false; }
+
+  function doAuth(ev) {
+    ev.preventDefault();
+    var mode = $('#authForm').dataset.mode || 'login';
+    var nick = $('#aNick').value.trim().replace(/\s+/g, ' ');
+    var pass = $('#aPass').value;
+    if (!nick || nick.length < 3) return showErr('الاسم المستعار لازم ٣ أحرف على الأقل.');
+    if (!pass || pass.length < 6) return showErr('كلمة المرور لازم ٦ خانات على الأقل.');
+    var accs = accounts();
+    var key = nick.toLowerCase();
+
+    hash(pass + '|' + key).then(function (h) {
+      if (mode === 'signup') {
+        if (accs[key]) return showErr('الاسم محجوز. جرّب اسم تاني أو سجّل دخول.');
+        var code = recCode();
+        accs[key] = { nick: nick, pass: h, code: code, branch: $('#aBranch').value, avatar: selectedAv('#avRow') };
+        store(LS_ACC, accs);
+        var s = defaults(nick);
+        s.branch = $('#aBranch').value;
+        s.avatar = selectedAv('#avRow');
+        s.subjects = (BRANCHES[s.branch] || BRANCHES['علمي']).slice();
+        store(LS_DATA + key, s);
+        enter(key);
+        setTimeout(function () {
+          alert('احفظ رمز الاسترجاع هذا — ما رح يظهر مرة تانية:\n\n' + code + '\n\nتستخدمه إذا نسيت كلمة المرور.');
+        }, 250);
+      } else {
+        if (!accs[key]) return showErr('ما في حساب بهذا الاسم. اعمل حساب جديد.');
+        if (accs[key].pass !== h) return showErr('كلمة المرور غلط.');
+        enter(key);
+      }
+    });
+  }
+
+  function enter(key) {
+    CUR = key;
+    S = load(LS_DATA + key, defaults(key));
+    S = Object.assign(defaults(key), S);
+    store(LS_SESS, key);
+    $('#auth').hidden = true;
+    $('#app').hidden = false;
+    applyTheme();
+    hydrateSettings();
+    initInstall();
+    go('home');
+  }
+
+  function selectedAv(sel) {
+    var b = $(sel + ' [aria-checked="true"]');
+    return b ? b.dataset.av : AVATARS[0];
+  }
+  function avHtml(sel) {
+    return AVATARS.map(function (a) {
+      return '<button class="av" type="button" data-av="' + a + '" role="radio" aria-checked="' +
+        (a === (sel || AVATARS[0])) + '" aria-label="أفتار"><svg class="i"><use href="#i-' + a + '"/></svg></button>';
+    }).join('');
+  }
+
+  /* ---------------- المظهر ---------------- */
+  function applyTheme() {
+    var t = (S && S.theme) || load(LS_THEME, '');
+    if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+    else if (t === 'light') document.documentElement.removeAttribute('data-theme');
+    else {
+      var dark = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+      if (dark) document.documentElement.setAttribute('data-theme', 'dark');
+      else document.documentElement.removeAttribute('data-theme');
+    }
+  }
+
+  /* ---------------- التنقل ---------------- */
+  function go(v) {
+    view = v;
+    $$('.view').forEach(function (s) { s.hidden = s.id !== 'v-' + v; });
+    $$('.tab').forEach(function (b) {
+      if (b.dataset.go === v) b.setAttribute('aria-current', 'page');
+      else b.removeAttribute('aria-current');
+    });
+    var titles = { home: 'الرئيسية', assistant: 'المساعد الدراسي', timer: 'الجدول والمؤقت', progress: 'تقدمي', library: 'المكتبة', more: 'المزيد' };
+    $('#hdrTitle').textContent = titles[v] || 'My Path';
+    window.scrollTo(0, 0);
+    if (v === 'home') renderHome();
+    if (v === 'timer') renderTimer();
+    if (v === 'progress') renderProgress();
+    if (v === 'library') renderLibrary();
+    if (v === 'more') renderMore();
+    if (v === 'assistant') renderChat();
+  }
+
+  /* ---------------- الرئيسية ---------------- */
+  function renderHome() {
+    $('#homeName').textContent = S.name || S.nick;
+    $('#homeBranch').textContent = 'الفرع ' + S.branch + ' · ' + arNum(S.subjects.length) + ' مواد';
+    var mins = todayMinutes();
+    var pct = Math.min(100, Math.round(mins / (S.goal || 120) * 100));
+    var ring = $('#homeRing');
+    ring.style.background = 'conic-gradient(var(--mint) ' + pct + '%, var(--surface-2) 0)';
+    $('#homeRingTxt').textContent = arNum(pct) + '%';
+
+    var now = new Date();
+    var dLeft = Math.max(0, Math.ceil((EXAM_DATE - now) / 86400000));
+    $('#cdDays').textContent = arNum(dLeft);
+    var span = EXAM_DATE - JOURNEY_START;
+    var done = Math.min(100, Math.max(0, Math.round((now - JOURNEY_START) / span * 100)));
+    $('#cdBar').style.width = done + '%';
+    $('#cdSub').textContent = 'قطعت ' + arNum(done) + '% من رحلة التوجيهي';
+
+    $('#streakPill').textContent = arNum(S.streak.count || 0) + ' يوم';
+  }
+
+  function todayMinutes() {
+    var t = S.log[todayKey()] || {};
+    return Object.keys(t).reduce(function (a, k) { return a + t[k]; }, 0);
+  }
+
+  /* ---------------- المساعد ---------------- */
+  function renderChat() {
+    var log = S.chat || [];
+    if (!log.length) {
+      log = [{
+        who: 'bot',
+        text: 'أهلاً ' + (S.name || '') + '\nأنا مساعدك الدراسي. اسألني عن أي درس، أو ارفع صورة سؤال وبنحلّه سوا.\nجرب: «اشرحلي الزخم الخطي» أو «اختبرني في الوحدة الأولى».'
+      }];
+      S.chat = log; saveUser();
+    }
+    $('#chatLog').innerHTML = log.map(function (m) {
+      return '<div class="msg ' + (m.who === 'me' ? 'me' : 'bot') + '">' + esc(m.text) +
+        (m.att ? '<span class="att">' + esc(m.att) + '</span>' : '') + '</div>';
+    }).join('');
+    $('#chatLog').scrollTop = 99999;
+  }
+
+  function sendChat(text, att) {
+    text = (text || '').trim();
+    if (!text && !att) return;
+    S.chat.push({ who: 'me', text: text || 'ملف مرفق', att: att || '' });
+    var reply = att
+      ? 'استلمت الملف «' + att + '» ✅\nالمحرك الذكي لسا مو موصول بهاي النسخة، بس بمجرد ما نربطه رح أرجعلك بالحل خطوة خطوة على الصورة نفسها.'
+      : 'سؤالك محفوظ ✅\nهاي النسخة الأولى من المنصة، والمحرك الذكي بينوصل بالمرحلة الجاية. وقتها رح أشرحلك وأختبرك وأصححلك جوّا المحادثة.';
+    S.chat.push({ who: 'bot', text: reply });
+    saveUser();
+    renderChat();
+  }
+
+  /* ---------------- المؤقت ---------------- */
+  var tm = { total: 25 * 60, left: 25 * 60, running: false, id: null, subject: '' };
+
+  function renderTimer() {
+    var opts = S.subjects.map(function (s) { return '<option' + (s === (tm.subject || S.subjects[0]) ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('');
+    $('#tmSubject').innerHTML = opts;
+    $('#scSubject').innerHTML = opts;
+    tm.subject = $('#tmSubject').value || S.subjects[0];
+    $('#scDay').innerHTML = DAYS.map(function (d, i) { return '<option value="' + i + '">' + d + '</option>'; }).join('');
+    drawClock();
+    drawBreakdown();
+    drawSchedule();
+  }
+
+  function drawClock() {
+    var m = Math.floor(tm.left / 60), s = tm.left % 60;
+    $('#tmClock').textContent = pad(m) + ':' + pad(s);
+    var pct = 100 - Math.round(tm.left / tm.total * 100);
+    $('.tm-ring').style.background =
+      'radial-gradient(circle at 50% 45%,var(--surface) 62%,transparent 63%),conic-gradient(var(--mint) ' + pct + '%,var(--surface-2) 0)';
+    $('#tmStart').textContent = tm.running ? 'إيقاف مؤقت' : (tm.left < tm.total ? 'كمّل' : 'ابدأ');
+    $('#tmToday').textContent = 'اليوم: ' + arNum(todayMinutes()) + ' دقيقة من ' + arNum(S.goal) + ' دقيقة';
+  }
+
+  function tick() {
+    if (!tm.running) return;
+    tm.left--;
+    if (tm.left <= 0) {
+      tm.running = false; clearInterval(tm.id);
+      logMinutes(tm.subject, Math.round(tm.total / 60));
+      tm.left = tm.total;
+      toast('خلصت الجلسة، سجّلنا ' + arNum(Math.round(tm.total / 60)) + ' دقيقة');
+      renderTimer();
+      return;
+    }
+    drawClock();
+  }
+
+  function logMinutes(subject, mins) {
+    var k = todayKey();
+    S.log[k] = S.log[k] || {};
+    S.log[k][subject] = (S.log[k][subject] || 0) + mins;
+    // السلسلة
+    if (todayMinutes() >= 20) {
+      if (S.streak.last !== k) {
+        var y = new Date(Date.now() - 86400000);
+        S.streak.count = (S.streak.last === todayKey(y)) ? (S.streak.count || 0) + 1 : 1;
+        S.streak.last = k;
+      }
+    }
+    saveUser();
+  }
+
+  function drawBreakdown() {
+    var t = S.log[todayKey()] || {};
+    var keys = Object.keys(t);
+    if (!keys.length) { $('#tmBreak').innerHTML = '<div class="empty">ما في دقائق مسجّلة اليوم بعد. ابدأ جلسة.</div>'; return; }
+    var max = Math.max.apply(null, keys.map(function (k) { return t[k]; }));
+    $('#tmBreak').innerHTML = keys.map(function (k) {
+      return '<div><div class="row between small"><span>' + esc(k) + '</span><b>' + arNum(t[k]) + ' د</b></div>' +
+        '<div class="bar"><i style="width:' + Math.round(t[k] / max * 100) + '%"></i></div></div>';
+    }).join('');
+  }
+
+  function drawSchedule() {
+    var rows = (S.sched || []).slice().sort(function (a, b) { return a.day - b.day || a.from.localeCompare(b.from); });
+    if (!rows.length) { $('#scList').innerHTML = '<div class="empty">جدولك فاضي. أضف أول فترة دراسة فوق.</div>'; return; }
+    $('#scList').innerHTML = rows.map(function (r) {
+      return '<div class="lib-item"><span class="ic">' + ['أحد', 'إثن', 'ثلا', 'أرب', 'خمي', 'جمع', 'سبت'][r.day] + '</span>' +
+        '<div class="grow"><b>' + esc(r.subject) + '</b><span class="small muted">' + esc(r.from) + ' – ' + esc(r.to) + '</span></div>' +
+        '<button class="btn ghost" data-delsched="' + esc(r.id) + '">حذف</button></div>';
+    }).join('');
+  }
+
+  /* ---------------- تقدمي ---------------- */
+  function renderProgress() {
+    var opts = S.subjects.map(function (s) { return '<option>' + esc(s) + '</option>'; }).join('');
+    $('#mkSubject').innerHTML = opts;
+    var avg = S.marks.length ? Math.round(S.marks.reduce(function (a, m) { return a + Number(m.mark); }, 0) / S.marks.length) : null;
+    $('#mkAvg').textContent = avg == null ? '—' : arNum(avg) + '%';
+    $('#mkBar').style.width = avg == null ? '0%' : Math.min(100, avg) + '%';
+    $('#mkHint').textContent = avg == null ? 'ما في علامات بعد. أضف أول علامة.' :
+      (avg >= S.target ? 'واصل، انت فوق هدفك (' + arNum(S.target) + '%)' : 'باقي ' + arNum(Math.max(0, S.target - avg)) + '% لهدفك (' + arNum(S.target) + '%)');
+    $('#mkList').innerHTML = S.marks.slice().reverse().map(function (m) {
+      return '<div class="row between small"><span>' + esc(m.subject) + '</span><b>' + arNum(m.mark) + '%</b></div>';
+    }).join('');
+
+    $('#drTitle').value = S.dream.title || '';
+    $('#drWhy').value = S.dream.why || '';
+  }
+
+
+  /* ---------------- المكتبة ---------------- */
+  function renderLibrary() {
+    var isAdmin = !!S.admin;
+    var uc = $('#libUploadCard');
+    if (uc) uc.hidden = !isAdmin;
+    var sn = $('#libStudentNote');
+    if (sn) sn.hidden = isAdmin;
+    var opts = S.subjects.map(function (s) { return '<option>' + esc(s) + '</option>'; }).join('');
+    $('#libSubject').innerHTML = opts;
+    var kinds = ['الكل'].concat(S.subjects);
+    $('#libFilters').innerHTML = kinds.map(function (k) {
+      return '<button class="chip' + (k === libFilter ? ' on' : '') + '" data-libf="' + esc(k) + '">' + esc(k) + '</button>';
+    }).join('');
+    var q = (libQuery || '').trim().toLowerCase();
+    var list = (S.library || []).filter(function (f) {
+      if (libFilter !== 'الكل' && f.subject !== libFilter) return false;
+      if (!q) return true;
+      var hay = ((f.name || '') + ' ' + (f.subject || '') + ' ' + (f.unit || '')).toLowerCase();
+      return hay.indexOf(q) > -1;
+    });
+    $('#libCount').textContent = arNum((S.library || []).length) + ' ملف';
+    if (!list.length) {
+      $('#libList').innerHTML = '<div class="empty">' + (q ? 'ما في نتائج لهالبحث.' : (isAdmin ? 'المكتبة فاضية. ارفع أول ملف.' : 'المكتبة فاضية لسا — صاحب المنصة بيرفع الملفات.')) + '</div>';
+      return;
+    }
+    $('#libList').innerHTML = list.slice().reverse().map(function (f) {
+      return '<div class="lib-item"><span class="ic"><svg class="i"><use href="#i-' + (f.kind === 'امتحان' ? 'exam' : 'doc') + '"/></svg></span>' +
+        '<div class="grow"><b>' + esc(f.name) + '</b><span class="small muted">' + esc(f.subject) +
+        (f.unit ? ' · ' + esc(f.unit) : '') + ' · ' + esc(f.kind) + '</span></div>' +
+        ((f.hasFile || f.data) ?
+          ('<span class="lib-actions"><button class="link-b" data-open="' + esc(f.id) + '">فتح</button>' +
+            (isAdmin ? '<button class="link-b" data-dl="' + esc(f.id) + '">تنزيل</button>' : '') + '</span>') :
+          '<span class="small muted">—</span>') +
+        '</div>';
+    }).join('');
+  }
+
+  /* ---------------- المزيد ---------------- */
+  function hydrateSettings() {
+    $('#stName').value = S.name || '';
+    $('#stBranch').innerHTML = Object.keys(BRANCHES).map(function (b) {
+      return '<option' + (b === S.branch ? ' selected' : '') + '>' + b + '</option>';
+    }).join('');
+    $('#stGoal').value = S.goal;
+    $('#stTarget').value = S.target;
+    $('#stAv').innerHTML = avHtml(S.avatar);
+    $('#adminState').textContent = S.admin ? 'مفعّلة' : 'مقفلة';
+    $('#adminOff').hidden = !S.admin;
+    $('#adminOn').hidden = !!S.admin;
+  }
+
+  var modalOk = null;
+  function showModal(title, text, okLabel, onOk) {
+    $('#modalTitle').textContent = title;
+    $('#modalText').textContent = text;
+    $('#modalOk').textContent = okLabel || 'تأكيد';
+    modalOk = onOk || null;
+    $('#modal').hidden = false;
+  }
+  function closeModal() {
+    $('#modal').hidden = true;
+    modalOk = null;
+  }
+  function deleteAccount() {
+    if (!CUR) return;
+    var key = CUR;
+    var lib = (S && S.library) || [];
+    var accs = accounts();
+    delete accs[key];
+    store(LS_ACC, accs);
+    lib.forEach(function (f) { if (f && f.id) { try { idbDel(f.id); } catch (e) {} } });
+    drop(LS_DATA + key);
+    drop(LS_SESS);
+    CUR = null; S = null; libQuery = ''; libFilter = 'الكل';
+    closeModal();
+    $('#app').hidden = true;
+    $('#auth').hidden = false;
+    setAuthMode('login');
+    $('#aNick').value = ''; $('#aPass').value = '';
+    toast('انحذف الحساب وبياناته من هذا الجهاز');
+  }
+
+  function initInstall() {
+    var card = $('#installCard');
+    if (!card) return;
+    var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+    if (standalone) { card.hidden = true; return; }
+    card.hidden = false;
+    var ua = navigator.userAgent || '';
+    var ios = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (deferredInstall) {
+      $('#installBtn').hidden = false; $('#installIos').hidden = true; $('#installOther').hidden = true;
+    } else if (ios) {
+      $('#installBtn').hidden = true; $('#installIos').hidden = false; $('#installOther').hidden = true;
+    } else {
+      $('#installBtn').hidden = true; $('#installIos').hidden = true; $('#installOther').hidden = false;
+    }
+  }
+
+  function renderMore() {
+    $('#soonList').innerHTML = SOON.map(function (s) {
+      return '<div class="soon-i"><span class="si"><svg class="i"><use href="#i-' + s[0] + '"/></svg></span><div><b>' + esc(s[1]) + '</b><span class="small muted">' + esc(s[2]) + '</span></div></div>';
+    }).join('');
+  }
+
+  /* ---------------- الأحداث ---------------- */
+  function bind() {
+    // الدخول
+    $$('.seg-b[data-auth]').forEach(function (b) {
+      b.addEventListener('click', function () { setAuthMode(b.dataset.auth); });
+    });
+    $('#authForm').addEventListener('submit', doAuth);
+    $('#forgotBtn').addEventListener('click', function () {
+      $('#authForm').hidden = true; $('#forgotBtn').hidden = true; $('#recoverForm').hidden = false;
+    });
+    $('#recoverBack').addEventListener('click', function () { setAuthMode('login'); });
+    $('#recoverForm').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var nick = $('#rNick').value.trim().toLowerCase();
+      var code = $('#rCode').value.trim().toUpperCase();
+      var pass = $('#rPass').value;
+      var accs = accounts();
+      var e = $('#rErr'); e.hidden = true;
+      if (!accs[nick]) { e.textContent = 'ما في حساب بهذا الاسم.'; e.hidden = false; return; }
+      if ((accs[nick].code || '').toUpperCase() !== code) { e.textContent = 'رمز الاسترجاع غلط.'; e.hidden = false; return; }
+      if (pass.length < 6) { e.textContent = 'كلمة المرور لازم ٦ خانات.'; e.hidden = false; return; }
+      hash(pass + '|' + nick).then(function (h) {
+        accs[nick].pass = h; store(LS_ACC, accs);
+        toast('تغيّرت كلمة المرور، سجّل دخول');
+        setAuthMode('login');
+        $('#aNick').value = accs[nick].nick;
+      });
+    });
+
+    // التنقل
+    document.addEventListener('click', function (ev) {
+      var t = ev.target.closest('[data-go]');
+      if (t) { go(t.dataset.go); return; }
+      var av = ev.target.closest('.av');
+      if (av) {
+        $$('.av', av.parentNode).forEach(function (x) { x.setAttribute('aria-checked', 'false'); });
+        av.setAttribute('aria-checked', 'true');
+        return;
+      }
+      var q = ev.target.closest('[data-quick]');
+      if (q) { sendChat(q.dataset.quick + ' ' + (tm.subject || S.subjects[0])); return; }
+      var sb = ev.target.closest('[data-sub]');
+      if (sb) { go('timer'); setTimeout(function () { $('#tmSubject').value = sb.dataset.sub; }, 30); return; }
+      var lf = ev.target.closest('[data-libf]');
+      if (lf) { libFilter = lf.dataset.libf; renderLibrary(); return; }
+      var lo = ev.target.closest('[data-open]');
+      if (lo) { ev.preventDefault(); openLibFile(lo.dataset.open, false); return; }
+      var ld = ev.target.closest('[data-dl]');
+      if (ld) { ev.preventDefault(); openLibFile(ld.dataset.dl, true); return; }
+      var ds = ev.target.closest('[data-delsched]');
+      if (ds) {
+        S.sched = S.sched.filter(function (r) { return r.id !== ds.dataset.delsched; });
+        saveUser(); drawSchedule(); toast('انحذفت الفترة'); return;
+      }
+    });
+
+    // الثيم
+    $('#themeBtn').addEventListener('click', function () {
+      var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+      S.theme = dark ? 'light' : 'dark';
+      store(LS_THEME, S.theme); saveUser(); applyTheme();
+    });
+
+    // المؤقت
+    $('#tmStart').addEventListener('click', function () {
+      tm.subject = $('#tmSubject').value;
+      tm.running = !tm.running;
+      if (tm.running) tm.id = setInterval(tick, 1000);
+      else clearInterval(tm.id);
+      drawClock();
+    });
+    $('#tmReset').addEventListener('click', function () {
+      tm.running = false; clearInterval(tm.id); tm.left = tm.total; drawClock();
+    });
+    $('#tmSubject').addEventListener('change', function () { tm.subject = this.value; });
+
+    // الجدول
+    $('#scAdd').addEventListener('click', function () {
+      var day = Number($('#scDay').value), from = $('#scFrom').value, to = $('#scTo').value, sub = $('#scSubject').value;
+      if (!from || !to || from >= to) return toast('تأكد من الوقت');
+      S.sched.push({ id: 'b' + Date.now(), day: day, subject: sub, from: from, to: to });
+      saveUser(); drawSchedule(); toast('انضافت للجدول');
+    });
+
+    // تقدمي
+    $('#mkAdd').addEventListener('click', function () {
+      var m = Number($('#mkMark').value);
+      if (!m || m < 0 || m > 100) return toast('اكتب علامة بين ٠ و١٠٠');
+      S.marks.push({ id: 'm' + Date.now(), subject: $('#mkSubject').value, mark: m, date: todayKey() });
+      $('#mkMark').value = ''; saveUser(); renderProgress(); toast('انحفظت العلامة');
+    });
+    $('#drSave').addEventListener('click', function () {
+      S.dream = { title: $('#drTitle').value.trim(), why: $('#drWhy').value.trim() };
+      saveUser(); toast('حلمك محفوظ، وبنذكّرك فيه');
+    });
+
+    // المكتبة
+    $('#libSearch').addEventListener('input', function () {
+      libQuery = this.value;
+      renderLibrary();
+    });
+    $('#libFile').addEventListener('change', function () {
+      var n = this.files ? this.files.length : 0;
+      $('#libFileName').textContent = n ? (n === 1 ? this.files[0].name : n + ' ملفات مختارة') : 'اختار ملفات للرفع';
+      $('#libFileName').parentNode.classList.toggle('on', !!n);
+    });
+    $('#libUpload').addEventListener('click', function () {
+      var files = $('#libFile').files;
+      if (!files || !files.length) return toast('اختار ملف أول');
+      var subject = $('#libSubject').value, kind = $('#libKind').value, unit = $('#libUnit').value.trim();
+      var MAX = MAX_MB * 1024 * 1024;
+      var left = files.length, ok = 0, big = 0, bad = 0, bigFile = null;
+      Array.prototype.forEach.call(files, function (f) {
+        var rec = {
+          id: 'f' + Date.now() + Math.random().toString(36).slice(2, 8),
+          name: f.name, subject: subject, kind: kind, unit: unit,
+          size: f.size, date: todayKey(), by: S.nick, data: '', hasFile: false
+        };
+        S.library.push(rec);
+        if (f.size > MAX) { big++; bigFile = f; finish(); return; }
+        idbPut(rec.id, f).then(function () {
+          rec.hasFile = true; ok++;
+        }).catch(function () {
+          bad++;
+          var i = S.library.indexOf(rec);
+          if (i > -1) S.library.splice(i, 1);
+        }).then(finish);
+      });
+      function finish() {
+        if (--left > 0) return;
+        saveUser(); renderLibrary();
+        $('#libFile').value = ''; $('#libUnit').value = '';
+        $('#libFileName').textContent = 'اختار ملفات للرفع';
+        $('#libFileName').parentNode.classList.remove('on');
+        if (ok && !big && !bad) toast('انرفع ' + arNum(ok) + ' ملف للمكتبة');
+        else if (ok) toast('انرفع ' + arNum(ok) + ' ملف · ' + arNum(big + bad) + ' ما انرفعوا');
+        else if (big) {
+          var mb = (bigFile ? bigFile.size : 0) / 1048576;
+          toast((bigFile ? '«' + bigFile.name + '» حجمه ' : 'الملف حجمه ') + arNum(mb.toFixed(1)) + ' ميجا — الحد ' + arNum(MAX_MB) + ' ميجا');
+        }
+        else toast('ما قدرنا نخزّن الملف على هالجهاز');
+      }
+    });
+
+    // صلاحية المشرف
+    $('#delAccBtn').addEventListener('click', function () {
+      showModal('حذف الحساب من هذا الجهاز',
+        'رح ينحذف حسابك وكل بياناتك على هذا الجهاز (العلامات، الجدول، الملفات) نهائيًا. ما في رجعة، وما في طريقة نرجّعها.',
+        'احذف نهائيًا', deleteAccount);
+    });
+    $('#modalCancel').addEventListener('click', closeModal);
+    $('#modalOk').addEventListener('click', function () { if (modalOk) modalOk(); });
+    $('#modal').addEventListener('click', function (ev) { if (ev.target === this) closeModal(); });
+
+    $('#installBtn').addEventListener('click', function () {
+      if (!deferredInstall) return;
+      var pr = deferredInstall;
+      deferredInstall = null;
+      $('#installBtn').hidden = true;
+      pr.prompt();
+      if (pr.userChoice && pr.userChoice.then) {
+        pr.userChoice.then(function (c) {
+          if (c && c.outcome === 'accepted') toast('تمام — بتلاقي أيقونة المنصة على شاشتك');
+        });
+      }
+    });
+
+    $('#adminOn').addEventListener('click', function () {
+      var code = ($('#adminCode').value || '').trim().toUpperCase();
+      if (!code) return toast('حط رمز المشرف');
+      hash(code).then(function (h) {
+        if (h !== ADMIN_HASH) { toast('الرمز غلط'); return; }
+        S.admin = true; saveUser(); hydrateSettings(); renderLibrary();
+        $('#adminCode').value = '';
+        toast('صارت عندك صلاحية المشرف — بتقدر ترفع للمكتبة');
+      });
+    });
+    $('#adminOff').addEventListener('click', function () {
+      S.admin = false; saveUser(); hydrateSettings(); renderLibrary();
+      toast('انلغت صلاحية المشرف');
+    });
+
+    // المزيد
+    $('#stSave').addEventListener('click', function () {
+      S.name = $('#stName').value.trim() || S.nick;
+      var b = $('#stBranch').value;
+      if (b !== S.branch) {
+        S.branch = b;
+        S.subjects = (BRANCHES[b] || BRANCHES['علمي']).slice();
+      }
+      S.goal = Math.max(20, Math.min(600, Number($('#stGoal').value) || 120));
+      S.target = Math.max(50, Math.min(100, Number($('#stTarget').value) || 90));
+      S.avatar = selectedAv('#stAv');
+      saveUser(); hydrateSettings(); renderHome(); toast('انحفظت الإعدادات');
+    });
+    $('#logoutBtn').addEventListener('click', function () {
+      drop(LS_SESS); CUR = null; S = null;
+      $('#app').hidden = true; $('#auth').hidden = false;
+      setAuthMode('login');
+    });
+    $('#resetBtn').addEventListener('click', function () {
+      if (!confirm('رح تنمسح مذاكرتك ومهامك وعلاماتك، وحسابك بيضل. متأكد؟')) return;
+      var acc = accounts()[CUR];
+      S = defaults(acc.nick); S.branch = acc.branch; S.avatar = acc.avatar;
+      S.subjects = (BRANCHES[acc.branch] || BRANCHES['علمي']).slice();
+      saveUser(); hydrateSettings(); go('home'); toast('انضبطت بياناتك');
+    });
+
+    // المساعد
+    $('#sendBtn').addEventListener('click', function () {
+      var v = $('#chatInput').value; $('#chatInput').value = ''; sendChat(v, '');
+    });
+    $('#chatInput').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { var v = this.value; this.value = ''; sendChat(v, ''); }
+    });
+    $('#attachBtn').addEventListener('click', function () { $('#attachInput').click(); });
+    $('#attachInput').addEventListener('change', function () {
+      if (this.files && this.files[0]) { sendChat('', this.files[0].name); this.value = ''; }
+    });
+
+    // تبويبات داخلية
+    $$('.seg-b[data-ttab]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        $$('.seg-b[data-ttab]').forEach(function (x) { x.setAttribute('aria-selected', String(x === b)); });
+        $('#pane-timer').hidden = b.dataset.ttab !== 'timer';
+        $('#pane-sched').hidden = b.dataset.ttab !== 'sched';
+      });
+    });
+  }
+
+  /* ---------------- الإقلاع ---------------- */
+  function dateLine() {
+    var d = new Date();
+    var greg = d.toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    var hij = '';
+    try {
+      var h = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' }).format(d);
+      hij = /هـ/.test(h) ? h : h + ' هـ';
+    } catch (e) {}
+    return hij ? greg + ' · ' + hij : greg;
+  }
+
+  function boot() {
+    $('#hdrDate').textContent = dateLine();
+    setTimeout(function () { try { migrateLibrary(); } catch (e) {} }, 300);
+    $('#avRow').innerHTML = avHtml(AVATARS[0]);
+    $('#aBranch').innerHTML = Object.keys(BRANCHES).map(function (b) { return '<option>' + b + '</option>'; }).join('');
+    bind();
+    applyTheme();
+    var sess = load(LS_SESS, '');
+    if (sess && accounts()[sess]) {
+      enter(sess);
+    } else {
+      setAuthMode(Object.keys(accounts()).length ? 'login' : 'signup');
+      $('#auth').hidden = false;
+      $('#app').hidden = true;
+    }
+    var vEl = document.getElementById('appVer');
+    if (vEl) vEl.textContent = 'الإصدار ' + arNum(BUILD);
+    if ('serviceWorker' in navigator && location.protocol === 'https:') {
+      navigator.serviceWorker.register('sw.js').then(function (reg) { if (reg && reg.update) reg.update(); }).catch(function () {});
+      var swapped = false;
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (swapped) return; swapped = true; location.reload();
+      });
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
