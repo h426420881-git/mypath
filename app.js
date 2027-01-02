@@ -18,15 +18,6 @@
     'شرعي': ['اللغة العربية', 'اللغة الإنجليزية', 'التربية الإسلامية', 'الرياضيات', 'التفسير والحديث', 'الفقه', 'التوحيد']
   };
   var AVATARS = ['spark', 'moon', 'sun', 'book', 'gem', 'target', 'cards', 'dove', 'timer', 'bot'];
-  // أسئلة تجريبية (من مراجعة التفاضل) — بتنبدل بأسئلة بنك الأسئلة الكامل
-  var DEMO_Q = {
-    'الرياضيات': [
-      { id: 'qd1', q: 'الدالة ق(س) = س³ − 6س² + 9س متناقصة على الفترة:', opts: ['(1، 3)', '(−∞، 1) و (3، ∞)', '(−1، 3)', '(0، 2)'], a: 0, unit: 'التزايد والتناقص' },
-      { id: 'qd2', q: 'للدالة ق(س) = س³ − 6س² + 9س، النقطة العظمى المحلية هي:', opts: ['(1، 0)', '(1، 4)', '(3، 0)', '(4، 1)'], a: 1, unit: 'القيم القصوى والنقاط الحرجة' },
-      { id: 'qd3', q: 'الدالة هـ(س) = س³ − 3س² + 2 مقعرة للأعلى عندما:', opts: ['س − 1 < 0', '2س > 2', 'س > 2', 'لكل س حقيقية'], a: 1, unit: 'التقعر ونقاط الانعطاف' }
-    ]
-  };
-
   var LS_ACC = 'mypath:accounts';
   var LS_SESS = 'mypath:session';
   var LS_DATA = 'mypath:data:';
@@ -36,7 +27,8 @@
   /* ---------------- السحابة (Supabase) ---------------- */
   var CLOUD = { url: 'https://fbcrrkrydkdvkucusqjx.supabase.co', anon: 'sb_publishable_x-_tm-jJOvsxFJRbR9rTwg_xXwCUxuY' };
   var CLOUD_LIB = [];                  // ملفات المكتبة من السحابة
-  var CLOUD_Q = {};                    // بنك الأسئلة من السحابة
+  var CLOUD_Q = {};                    // أسئلة كل امتحان: { examId: [..] }
+  var CLOUD_EXAMS = [];                // الامتحانات من السحابة
   var ADMIN_SESS = load('mypath:admin-sess', null);
 
   function cloudOn() { return !!(CLOUD.url && CLOUD.anon); }
@@ -53,10 +45,12 @@
       return r.json();
     });
   }
-  function sbWrite(method, path, body, token) {
+  function sbWrite(method, path, body, token, prefer) {
+    var hh = sbHeaders(token || adminToken(), true);
+    if (prefer) hh['Prefer'] = prefer;
     return fetch(sbUrl(path), {
       method: method,
-      headers: sbHeaders(token || adminToken(), true),
+      headers: hh,
       body: body ? JSON.stringify(body) : undefined
     }).then(function (r) {
       if (!r.ok) return r.text().then(function (t) { throw new Error(method + ' ' + r.status + ' ' + t.slice(0, 120)); });
@@ -103,15 +97,22 @@
   }
   function loadCloudQuestions() {
     if (!cloudOn()) return Promise.resolve(false);
-    return sbGet('/rest/v1/exam_questions?select=id,subject,unit,q,opts,a&active=eq.true')
+    return sbGet('/rest/v1/exam_questions?select=id,exam_id,subject,unit,q,opts,a&active=eq.true')
       .then(function (rows) {
         var by = {};
         (Array.isArray(rows) ? rows : []).forEach(function (q) {
-          (by[q.subject] = by[q.subject] || []).push({ id: q.id, q: q.q, opts: q.opts, a: q.a, unit: q.unit || '', remote: true });
+          if (!q.exam_id) return;
+          (by[q.exam_id] = by[q.exam_id] || []).push({ id: q.id, q: q.q, opts: q.opts, a: q.a, unit: q.unit || '' });
         });
         CLOUD_Q = by;
         return true;
       }).catch(function () { return false; });
+  }
+  function loadCloudExams() {
+    if (!cloudOn()) return Promise.resolve(false);
+    return sbGet('/rest/v1/exams?select=id,subject,title,lesson&active=eq.true&order=created_at')
+      .then(function (rows) { CLOUD_EXAMS = Array.isArray(rows) ? rows : []; return true; })
+      .catch(function () { return false; });
   }
   function cloudPublicUrl(path) { return sbUrl('/storage/v1/object/public/library/' + path.split('/').map(encodeURIComponent).join('/')); }
 
@@ -125,7 +126,7 @@
   }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function todayKey(d) { d = d || new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
-  var BUILD = 15;
+  var BUILD = 16;
   var MAX_MB = 25;
   function arNum(n) { return String(n).replace(/\d/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; }); }
   function qWord(n) { return arNum(n) + ((n >= 3 && n <= 10) ? ' أسئلة' : ' سؤال'); }
@@ -303,7 +304,6 @@
       chat: [],           // [{who, text, att}]
       pomo: { focus: 25, short: 5, long: 15, round: 4 },
       notif: { on: false, log: {} },
-      qbank: JSON.parse(JSON.stringify(DEMO_Q)),
       attempts: []        // [{id, subject, date, score, total, pct}]
     };
   }
@@ -452,23 +452,21 @@
 
   /* ---------------- امتحاناتي (الرئيسية) ---------------- */
   function renderHomeExams() {
-    var subs = [], total = 0, keys = {};
-    Object.keys(S.qbank || {}).forEach(function (k) { keys[k] = 1; });
-    Object.keys(CLOUD_Q || {}).forEach(function (k) { keys[k] = 1; });
-    Object.keys(keys).forEach(function (k) {
-      var n = qbOf(k).length;
-      if (n) { subs.push({ name: k, n: n }); total += n; }
-    });
-    if ($('#hxCount')) $('#hxCount').textContent = qWord(total);
-    var rows = subs.map(function (s) {
+    var bySub = {};
+    (CLOUD_EXAMS || []).forEach(function (e) { (bySub[e.subject] = bySub[e.subject] || []).push(e); });
+    var subjects = Object.keys(bySub);
+    var rows = subjects.map(function (sub) {
+      var exs = bySub[sub];
+      var qn = exs.reduce(function (n, e) { return n + ((CLOUD_Q[e.id] || []).length); }, 0);
       return '<div class="lib-item"><span class="ic"><svg class="i"><use href="#i-exam"/></svg></span>' +
-        '<div class="grow"><b>' + esc(s.name) + '</b><span class="small muted">' + qWord(s.n) + '</span></div>' +
-        '<button class="link-b" data-exstart="' + esc(s.name) + '">ابدأ</button></div>';
+        '<div class="grow"><b>' + esc(sub) + '</b><span class="small muted">' + arNum(exs.length) + ' امتحان · ' + qWord(qn) + '</span></div>' +
+        '<button class="link-b" data-exopen="' + esc(sub) + '">افتح</button></div>';
     });
+    if ($('#hxCount')) $('#hxCount').textContent = arNum((CLOUD_EXAMS || []).length) + ' امتحان';
     var att = (S.attempts || []).slice(-3).reverse().map(function (x) {
       return '<div class="row between small"><span>' + esc(x.subject) + ' · ' + esc(x.date) + '</span><b>' + arNum(x.pct) + '%</b></div>';
     });
-    var html = rows.length ? rows.join('') : '<div class="empty">ما في أسئلة بعد. أول ما توصل الأسئلة بتنزل هون.</div>';
+    var html = rows.length ? rows.join('') : '<div class="empty">ما في امتحانات بعد. أول ما توصل الأسئلة بتنزل هون.</div>';
     if (att.length) html += '<div class="stack tight" style="margin-top:8px"><span class="small muted">آخر نتائجك</span>' + att.join('') + '</div>';
     if ($('#hxList')) $('#hxList').innerHTML = html;
   }
@@ -817,21 +815,9 @@
     }
   }
 
-  /* ---------------- بنك الأسئلة والامتحانات ---------------- */
-  var ex = { run: false, qs: [], picks: [], i: 0, left: 0, id: null, subject: '', total: 0 };
-  function qbOf(subject) {
-    var local = ((S.qbank || {})[subject] || []);
-    var remote = (CLOUD_Q[subject] || []);
-    if (!remote.length) return local;
-    var seen = {}, out = [];
-    remote.concat(local).forEach(function (q) {
-      var k = (q.q || '').trim();
-      if (!k || seen[k]) return;
-      seen[k] = 1;
-      out.push(q);
-    });
-    return out;
-  }
+  /* ---------------- الامتحانات ---------------- */
+  var ex = { run: false, qs: [], picks: [], i: 0, left: 0, id: null, subject: '', title: '', total: 0 };
+
   function shuffle(a) {
     a = a.slice();
     for (var i = a.length - 1; i > 0; i--) {
@@ -840,48 +826,46 @@
     }
     return a;
   }
+  function examQs(examId) { return (CLOUD_Q[examId] || []); }
+
   function renderExams() {
     var opts = S.subjects.map(function (s) { return '<option>' + esc(s) + '</option>'; }).join('');
-    $('#exSubject').innerHTML = opts;
-    $('#qbSubject').innerHTML = opts;
-    var totalQ = 0;
-    var subjKeys = {};
-    Object.keys(S.qbank || {}).forEach(function (k) { subjKeys[k] = 1; });
-    Object.keys(CLOUD_Q || {}).forEach(function (k) { subjKeys[k] = 1; });
-    Object.keys(subjKeys).forEach(function (k) { totalQ += qbOf(k).length; });
-    $('#exBank').textContent = qWord(totalQ);
-    var cur = qbOf($('#exSubject').value);
-    $('#exNote').textContent = cur.length
-      ? ('بنك ' + $('#exSubject').value + ' فيه ' + qWord(cur.length) + '. الامتحان الكامل ٣٠ سؤال.')
-      : ('ما في أسئلة لـ' + $('#exSubject').value + ' بعد — الأسئلة بتنزل من صاحب المنصة.');
-    var rows = [];
-    Object.keys(S.qbank || {}).forEach(function (sub) {
-      (S.qbank[sub] || []).forEach(function (q) {
-        rows.push('<div class="lib-item"><span class="ic"><svg class="i"><use href="#i-exam"/></svg></span>' +
-          '<div class="grow"><b>' + esc(q.q) + '</b><span class="small muted">' + esc(sub) +
-          (q.unit ? ' · ' + esc(q.unit) : '') + ' · ' + arNum((q.opts || []).length) + ' خيارات</span></div>' +
-          (S.admin ? '<button class="link-b" data-delq="' + esc(q.id) + '">حذف</button>' : '') + '</div>');
-      });
-    });
-    $('#qbList').innerHTML = rows.length ? rows.join('') : '<div class="empty">بنك الأسئلة فاضي لسا. أول ما توصل الأسئلة بتنزل هون.</div>';
-    $('#qbImportCard').hidden = !S.admin;
+    if ($('#exaSubject')) $('#exaSubject').innerHTML = opts;
+    if ($('#exBank')) $('#exBank').textContent = arNum((CLOUD_EXAMS || []).length) + ' امتحان';
+    if ($('#exAdd')) $('#exAdd').hidden = !S.admin;
+    var box = $('#exList');
+    if (!box) return;
+    if (!(CLOUD_EXAMS || []).length) {
+      box.innerHTML = '<div class="empty">ما في امتحانات بعد. أول ما توصل الأسئلة بتنزل هون.</div>';
+      return;
+    }
+    var bySub = {};
+    (CLOUD_EXAMS || []).forEach(function (e) { (bySub[e.subject] = bySub[e.subject] || []).push(e); });
+    var html = Object.keys(bySub).map(function (sub) {
+      var items = bySub[sub].map(function (e) {
+        var n = examQs(e.id).length;
+        return '<div class="lib-item"><span class="ic"><svg class="i"><use href="#i-exam"/></svg></span>' +
+          '<div class="grow"><b>' + esc(e.title) + '</b><span class="small muted">' + qWord(n) +
+          (e.lesson ? ' · ' + esc(e.lesson) : '') + '</span></div>' +
+          '<button class="link-b" data-exstart="' + esc(e.id) + '">ابدأ</button></div>';
+      }).join('');
+      return '<div class="stack tight" style="margin-bottom:10px"><b class="small">' + esc(sub) + '</b>' + items + '</div>';
+    }).join('');
+    box.innerHTML = html;
   }
-  function startExam() {
-    var subject = $('#exSubject').value;
-    var bank = qbOf(subject);
-    if (!bank.length) return toast('ما في أسئلة بهالمادة بعد');
-    var want = Number($('#exN').value) || 30;
-    var n = Math.min(want, bank.length);
-    ex.qs = shuffle(bank).slice(0, n).map(function (q) {
+
+  function startExam(examId) {
+    var exam = (CLOUD_EXAMS || []).filter(function (e) { return e.id === examId; })[0];
+    if (!exam) return toast('ما لقينا الامتحان');
+    var bank = examQs(examId);
+    if (!bank.length) return toast('هذا الامتحان ما فيه أسئلة بعد');
+    var want = Math.min(30, bank.length);
+    ex.qs = shuffle(bank).slice(0, want).map(function (q) {
       var order = shuffle(q.opts.map(function (_, i) { return i; }));
-      return {
-        q: q.q, unit: q.unit || '',
-        opts: order.map(function (i) { return q.opts[i]; }),
-        a: order.indexOf(q.a)
-      };
+      return { q: q.q, unit: q.unit || '', opts: order.map(function (i) { return q.opts[i]; }), a: order.indexOf(q.a) };
     });
     ex.picks = ex.qs.map(function () { return -1; });
-    ex.i = 0; ex.subject = subject; ex.run = true;
+    ex.i = 0; ex.subject = exam.subject; ex.title = exam.title; ex.run = true;
     ex.left = Math.max(1, Number($('#exMin').value) || 30) * 60;
     ex.total = ex.left;
     $('#exRun').hidden = false;
@@ -890,7 +874,9 @@
     clearInterval(ex.id);
     ex.id = setInterval(exTick, 1000);
     drawExamQ();
+    $('#exRun').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
+
   function exTick() {
     if (!ex.run) return;
     ex.left--;
@@ -902,6 +888,7 @@
       submitExam();
     }
   }
+
   function drawExamQ() {
     var q = ex.qs[ex.i];
     if (!q) return;
@@ -917,23 +904,23 @@
     $('#exPrev').disabled = ex.i === 0;
     $('#exNext').hidden = ex.i >= ex.qs.length - 1;
   }
+
   function submitExam() {
     if (!ex.run) return;
     ex.run = false;
     clearInterval(ex.id);
-    var score = 0;
-    var wrong = [];
+    var score = 0, wrong = [];
     ex.qs.forEach(function (q, i) {
       if (ex.picks[i] === q.a) score++;
       else wrong.push({ q: q.q, unit: q.unit, right: q.opts[q.a], pick: ex.picks[i] > -1 ? q.opts[ex.picks[i]] : '' });
     });
     var pct = Math.round(score / ex.qs.length * 100);
     S.attempts = S.attempts || [];
-    S.attempts.push({ id: 'a' + Date.now(), subject: ex.subject, date: todayKey(), score: score, total: ex.qs.length, pct: pct });
+    S.attempts.push({ id: 'a' + Date.now(), subject: ex.subject, title: ex.title, date: todayKey(), score: score, total: ex.qs.length, pct: pct });
     saveUser();
     if (cloudOn()) {
       sbWrite('POST', '/rest/v1/rpc/attempt_add', {
-        p_student: S.name || S.nick, p_subject: ex.subject,
+        p_student: S.name || S.nick, p_subject: (ex.subject + ' — ' + ex.title).slice(0, 60),
         p_score: score, p_total: ex.qs.length, p_pct: pct
       }, CLOUD.anon).catch(function () {});
     }
@@ -941,15 +928,14 @@
     if ($('#exSetup')) $('#exSetup').hidden = false;
     var r = $('#exResult');
     r.hidden = false;
-    r.innerHTML = '<div class="row between"><b>نتيجتك</b><span class="pill">' + esc(ex.subject) + '</span></div>' +
+    r.innerHTML = '<div class="row between"><b>نتيجتك</b><span class="pill">' + esc(ex.title) + '</span></div>' +
       '<div class="cd-num"><b>' + arNum(score) + '</b><span>من ' + arNum(ex.qs.length) + '</span></div>' +
       '<p class="small muted">' + arNum(pct) + '% — ' + (pct >= 85 ? 'ممتاز، استمر' : pct >= 60 ? 'كويس، راجع أخطاءك وبتتحسن' : 'ما تزعل، راجع أخطاءك وحدة وحدة') + '</p>' +
       (wrong.length ? '<div class="stack tight">' + wrong.map(function (w) {
         return '<div class="mist-item"><p class="small"><b>' + esc(w.q) + '</b></p>' +
           '<p class="small muted">جوابك: ' + esc(w.pick || 'ما جاوبت') + '</p>' +
           '<p class="small">الصح: ' + esc(w.right) + '</p></div>';
-      }).join('') + '</div><p class="small muted">أخطاؤك نزلت على بنك الأخطاء.</p>' :
-        '<p class="small">ما في ولا غلطة 👌</p>') +
+      }).join('') + '</div>' : '<p class="small">ما في ولا غلطة 👌') +
       '<button class="btn primary" id="exAgain">امتحان جديد</button>';
     $('#exAgain').addEventListener('click', function () { r.hidden = true; renderExams(); });
   }
@@ -1214,7 +1200,8 @@
             if (isAdm) {
               toast('تم دخول المشرف');
               loadCloudLibrary().then(renderLibrary);
-              loadCloudQuestions().then(function () { renderExams(); renderHomeExams(); });
+              loadCloudExams().then(function () { return loadCloudQuestions(); })
+                .then(function () { renderExams(); renderHomeExams(); });
             } else {
               renderLibrary();
               toast('دخلت الحساب، بس مش مضاف كمشرف — سطر admins ناقص');
@@ -1301,56 +1288,48 @@
       toast('انوقفت تنبيهات الجدول');
     });
 
-    // الامتحانات وبنك الأسئلة
-    $('#exStart').addEventListener('click', startExam);
+    // الامتحانات
     $('#exPrev').addEventListener('click', function () { if (ex.i > 0) { ex.i--; drawExamQ(); } });
     $('#exNext').addEventListener('click', function () { if (ex.i < ex.qs.length - 1) { ex.i++; drawExamQ(); } });
     $('#exSubmit').addEventListener('click', function () {
       showModal('تسليم الامتحان', 'بتسلّم هلق وبتطلع علامتك وأخطاؤك؟', 'سلّم', function () { closeModal(); submitExam(); });
     });
-    $('#exSubject').addEventListener('change', renderExams);
-    $('#qbAdd').addEventListener('click', function () {
-      var sub = $('#qbSubject').value;
-      var raw = ($('#qbJson').value || '').trim();
+    $('#exaAdd').addEventListener('click', function () {
+      var sub = $('#exaSubject').value;
+      var title = ($('#exaTitle').value || '').trim();
+      var raw = ($('#exaJson').value || '').trim();
+      if (!title) return toast('اكتب اسم الامتحان');
       if (!raw) return toast('الصق الأسئلة أول');
       var arr;
       try { arr = JSON.parse(raw); } catch (e) { return toast('الصيغة غلط — لازم تكون JSON'); }
       if (!Array.isArray(arr)) arr = [arr];
-      if (cloudOn() && adminToken()) {
-        var items = [];
-        arr.forEach(function (q) {
-          if (!q || !q.q || !Array.isArray(q.opts) || q.opts.length < 2) return;
-          var k2 = Number(q.a);
-          if (isNaN(k2) || k2 < 0 || k2 >= q.opts.length) return;
-          items.push({ subject: sub, unit: q.unit ? String(q.unit) : '', q: String(q.q), opts: q.opts.map(String), a: k2 });
-        });
-        if (!items.length) return toast('ما في أسئلة صالحة بالصيغة');
-        adminReady().then(function (tk) {
-          return sbWrite('POST', '/rest/v1/exam_questions', items, tk);
-        }).then(function () {
-          return loadCloudQuestions();
-        }).then(function () {
-          $('#qbJson').value = '';
-          renderExams(); renderHomeExams();
-          toast('انضاف ' + arNum(items.length) + ' سؤال لبنك الأسئلة');
-        }).catch(function () { toast('ما انضافت الأسئلة — تأكد إنك مسجّل مشرف'); });
-        return;
-      }
-      var ok = 0;
+      var items = [];
       arr.forEach(function (q) {
         if (!q || !q.q || !Array.isArray(q.opts) || q.opts.length < 2) return;
         var k = Number(q.a);
         if (isNaN(k) || k < 0 || k >= q.opts.length) return;
-        S.qbank = S.qbank || {};
-        S.qbank[sub] = S.qbank[sub] || [];
-        S.qbank[sub].push({
-          id: 'q' + Date.now() + Math.random().toString(36).slice(2, 6),
-          q: String(q.q), opts: q.opts.map(String), a: k, unit: q.unit ? String(q.unit) : ''
-        });
-        ok++;
+        items.push({ unit: q.unit ? String(q.unit) : '', q: String(q.q), opts: q.opts.map(String), a: k });
       });
-      saveUser(); $('#qbJson').value = ''; renderExams();
-      toast(ok ? ('انضاف ' + arNum(ok) + ' سؤال') : 'ما انضاف ولا سؤال — تأكد من الصيغة');
+      if (!items.length) return toast('ما في أسئلة صالحة بالصيغة');
+      if (!cloudOn() || !adminToken()) return toast('سجّل دخول المشرف من المزيد أول');
+      var eid = '';
+      adminReady().then(function (tk) {
+        return sbWrite('POST', '/rest/v1/exams', { subject: sub, title: title, lesson: title }, tk, 'return=representation')
+          .then(function (rows) {
+            eid = rows && rows[0] ? rows[0].id : '';
+            if (!eid) throw new Error('no-exam');
+            return sbWrite('POST', '/rest/v1/exam_questions', items.map(function (it) {
+              return { exam_id: eid, subject: sub, unit: it.unit, q: it.q, opts: it.opts, a: it.a };
+            }), tk);
+          });
+      }).then(function () { return loadCloudExams(); })
+        .then(function () { return loadCloudQuestions(); })
+        .then(function () {
+          $('#exaJson').value = ''; $('#exaTitle').value = '';
+          renderExams(); renderHomeExams();
+          toast('انضاف الامتحان (' + arNum(items.length) + ' سؤال)');
+        })
+        .catch(function () { toast('ما انضاف الامتحان — تأكد إنك مسجّل مشرف'); });
     });
 
     // امتحاناتي من الرئيسية
@@ -1418,12 +1397,11 @@
         renderExams(); renderHomeExams(); return;
       }
       if ((t = ev.target.closest('[data-exstart]'))) {
-        var subj = t.dataset.exstart;
+        startExam(t.dataset.exstart);
+        return;
+      }
+      if ((t = ev.target.closest('[data-exopen]'))) {
         go('exams');
-        setTimeout(function () {
-          var sel = $('#exSubject');
-          if (sel) { sel.value = subj; renderExams(); startExam(); }
-        }, 60);
         return;
       }
       if ((t = ev.target.closest('[data-opt]'))) {
@@ -1469,7 +1447,8 @@
     if (cloudOn()) {
       setTimeout(function () {
         loadCloudLibrary().then(function (ok) { if (ok && S && view === 'library') renderLibrary(); });
-        loadCloudQuestions().then(function (ok) { if (ok && S) { renderHomeExams(); if (view === 'exams') renderExams(); } });
+        loadCloudExams().then(function () { return loadCloudQuestions(); })
+          .then(function (ok) { if (ok && S) { renderHomeExams(); if (view === 'exams') renderExams(); } });
       }, 700);
     }
     setInterval(checkSchedule, 20000);

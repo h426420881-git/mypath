@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=15">
+<link rel="stylesheet" href="styles.css?v=16">
 </head>
 <body>
 
@@ -376,25 +376,20 @@
         <button class="btn danger" id="delAccBtn" style="margin-top:8px">حذف الحساب من هذا الجهاز</button>
       </div>
 
-      <p class="ver" id="appVer">الإصدار ١٥</p>
+      <p class="ver" id="appVer">الإصدار ١٦</p>
       <p class="credit">منصة My Path التعليمية — إعداد <b>م. مراد حسن</b></p>
     </section>
 
 
 
 
-    <!-- ===== بنك الأسئلة والامتحانات ===== -->
+    <!-- ===== الامتحانات ===== -->
     <section class="view" id="v-exams" hidden>
       <div class="card stack" id="exSetup">
-        <div class="row between"><b>امتحان إلكتروني</b><span class="pill" id="exBank">٠ سؤال</span></div>
-        <p class="small muted">الأسئلة والخيارات بتنخربط، التصحيح تلقائي، وبعد التسليم بتطلع علامتك وأخطاؤك.</p>
-        <label class="f"><span>المادة</span><select id="exSubject"></select></label>
-        <div class="grid2">
-          <label class="f"><span>عدد الأسئلة</span><input type="number" id="exN" min="3" max="30" value="30"></label>
-          <label class="f"><span>الوقت (دقيقة)</span><input type="number" id="exMin" min="5" max="180" value="30"></label>
-        </div>
-        <button class="btn primary" id="exStart">ابدأ الامتحان</button>
-        <p class="small muted" id="exNote"></p>
+        <div class="row between"><b>امتحاناتي</b><span class="pill" id="exBank">٠ امتحان</span></div>
+        <p class="small muted">كل مادة إلها امتحاناتها، وكل امتحان ٣٠ سؤال. اختار امتحان وابدأ: تصحيح تلقائي، وبعد التسليم بتطلع علامتك وأخطاؤك.</p>
+        <label class="f"><span>الوقت (دقيقة)</span><input type="number" id="exMin" min="5" max="180" value="30"></label>
+        <div id="exList" class="stack tight"></div>
       </div>
 
       <div class="card stack" id="exRun" hidden>
@@ -410,17 +405,14 @@
 
       <div class="card stack" id="exResult" hidden></div>
 
-      <div class="card stack">
-        <b>بنك الأسئلة</b>
-        <div id="qbList" class="stack tight"></div>
-      </div>
-
-      <div class="card stack" id="qbImportCard" hidden>
-        <b>أضف أسئلة (للمشرف)</b>
-        <p class="small muted">الصق الأسئلة بهالصيغة: [{"q":"نص السؤال","opts":["أ","ب","ج","د"],"a":0,"unit":"الوحدة"}] — و a رقم الخيار الصح من ٠.</p>
-        <label class="f"><span>المادة</span><select id="qbSubject"></select></label>
-        <textarea id="qbJson" rows="5" placeholder='[{"q":"...","opts":["...","...","...","..."],"a":0}]'></textarea>
-        <button class="btn primary" id="qbAdd">أضف الأسئلة</button>
+      <div class="card stack" id="exAdd" hidden>
+        <b>أضف امتحان (للمشرف)</b>
+        <div class="grid2">
+          <label class="f"><span>المادة</span><select id="exaSubject"></select></label>
+          <label class="f"><span>اسم الامتحان</span><input id="exaTitle" maxlength="60" placeholder="مثال: التزايد والتناقص"></label>
+        </div>
+        <label class="f"><span>الأسئلة</span><textarea id="exaJson" rows="6" placeholder='[{"q":"نص السؤال","opts":["أ","ب","ج","د"],"a":0}]'></textarea></label>
+        <button class="btn primary" id="exaAdd">أضف الامتحان</button>
       </div>
     </section>
 
@@ -451,12 +443,12 @@
 
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script>window.__MP_BUILD = 15;</script>
-<script src="app.js?v=15"></script>
+<script>window.__MP_BUILD = 16;</script>
+<script src="app.js?v=16"></script>
 <script>
 /* لو النسخة القديمة من app.js لسا عالقة بالكاش، منعمل تحديث مرة وحدة */
 setTimeout(function () {
-  if (window.__MP_BUILD_OK === 15) return;
+  if (window.__MP_BUILD_OK === 16) return;
   try {
     if (sessionStorage.getItem('mp-fresh') === '1') return;
     sessionStorage.setItem('mp-fresh', '1');
