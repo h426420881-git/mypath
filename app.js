@@ -23,78 +23,83 @@
   var LS_DATA = 'mypath:data:';
   var LS_THEME = 'mypath:theme';
   var ADMIN_HASH = 'e8a01cef9556cd08df700b756d781672f9745de53f1f4a239188aa33363931ad';
-  /* روابط المكتبة (كراسة الكامل) — تُستورد بضغطة وحدة */
+  /* روابط المكتبة (كراسة الكامل + التجريبي) — تُستورد بضغطة وحدة */
   var LIB_LINKS = [["كراسة الكامل — الوحدة الأولى (مع الحل)","الرياضيات","كراسة أ. سائد الحلاق","الوحدة الأولى","https://drive.google.com/drive/folders/1jrQ61CyI-p_GQcB-CqukK1XZdjQYcofe"],
     ["كراسة الكامل — الوحدة الثانية (مع الحلول)","الرياضيات","كراسة أ. سائد الحلاق","الوحدة الثانية","https://drive.google.com/drive/folders/1k3L8AglUuUG2OHcM1JdFND3advDmL7DR"],
     ["كراسة الكامل — الوحدة الثالثة (مع الحلول)","الرياضيات","كراسة أ. سائد الحلاق","الوحدة الثالثة","https://drive.google.com/drive/folders/1oL1fguubir63tdmexLRwP68lk7bHiaf4"],
     ["كراسة الكامل — الوحدة الرابعة (مع الحل)","الرياضيات","كراسة أ. سائد الحلاق","الوحدة الرابعة","https://drive.google.com/drive/folders/1z1vqRoqfa4YjPj62ObwoZ-wqVK2jm6hN"],
-    ["كراسة الكامل — الوحدة الخامسة (مع الحل)","الرياضيات","كراسة أ. سائد الحلاق","الوحدة الخامسة","https://drive.google.com/drive/folders/16SWDB2CLAS6CZvFd25JbHfBkP7hMU1Ak"]];
+    ["كراسة الكامل — الوحدة الخامسة (مع الحل)","الرياضيات","كراسة أ. سائد الحلاق","الوحدة الخامسة","https://drive.google.com/drive/folders/16SWDB2CLAS6CZvFd25JbHfBkP7hMU1Ak"],
+    ["امتحانات تجريبية 2025/2026 (الأبرز)","الكل","امتحان تجريبي","نماذج تجريبية","https://drive.google.com/drive/folders/1x3oeSG6CST3yzmpQOCvIBjQ_IL3tYvRt"],
+    ["تجريبي فصل أول 2025","الكل","امتحان تجريبي","نماذج تجريبية","https://drive.google.com/drive/folders/1YTVKkgv-DdPGJqHKvGmDCAPlD_DD7Pqv"],
+    ["تجريبي فصل أول 2023","الكل","امتحان تجريبي","نماذج تجريبية","https://drive.google.com/drive/folders/1HEdPwaB5VD_YqqbbaDMUUgvkz5-vOBa4"],
+    ["تجريبي 2022","الكل","امتحان تجريبي","نماذج تجريبية","https://drive.google.com/drive/folders/1hjmMWnrosv2T_hgSLEnlmmIAe4qwKxeN"],
+    ["تجريبي فصل أول 2022/2023 — مديريات قطاع غزة","الكل","امتحان تجريبي","نماذج تجريبية","https://drive.google.com/drive/mobile/folders/1_nnb3F4oh8bW4oNvRd_Ox15uJw6gjh9n"]];
 
   /* امتحانات الروابط — تُستورد بضغطة وحدة من كرت المشرف */
-  var EXAM_LINKS = [["الفيزياء","اختبار الزخم / الدفع ١","الزخم والدفع","https://forms.gle/aaHKzPrAyxfmMvXJA",""],
-    ["الفيزياء","اختبار الزخم / الدفع ٢","الزخم والدفع","https://forms.gle/28cjwTcm2MeyHzHV7",""],
-    ["الفيزياء","اختبار الزخم / الدفع ٣","الزخم والدفع","https://forms.gle/vp5FZBWDpf1yet66A",""],
-    ["الفيزياء","اختبار التصادمات ١","التصادمات","https://forms.gle/neaYK7txczCGXLPP9",""],
-    ["الفيزياء","اختبار التصادمات ٢","التصادمات","https://forms.gle/h4fdBYRSqgQBogar8",""],
-    ["الفيزياء","اختبار الزخم / التصادمات ١","الزخم والتصادمات","https://forms.gle/pDB87Epr8jnyqJxA7",""],
-    ["الفيزياء","اختبار الزخم / التصادمات ٢","الزخم والتصادمات","https://forms.gle/eBwXbaKUcJEhHsUX6",""],
-    ["الفيزياء","اختبار الزخم / التصادمات ٣","الزخم والتصادمات","https://forms.gle/rzTc2Z3TmmNqDotV9",""],
-    ["الفيزياء","اختبار التيار الكهربائي والمقاومة","التيار الكهربائي والمقاومة","https://forms.gle/Dmmn7bM1YmTNrciS6",""],
-    ["الفيزياء","اختبار نظرية ميكانيكا الكم (٧٠ سؤال)","نظرية ميكانيكا الكم","https://forms.gle/QobMhAvENTWQHhWG8",""],
-    ["التربية الإسلامية","اختبار الدرس ١","منهج التعامل مع القرآن الكريم والسنة","https://forms.gle/ExhxTnfyfNWXTXo68","إعداد د. محمد محارب"],
-    ["التربية الإسلامية","اختبار الدرس ٢","منهج القرآن في التربية - سورة البقرة (151-157)","https://forms.gle/J1eFbacwRCAZRihH6","إعداد د. محمد محارب"],
-    ["التربية الإسلامية","اختبار الدرس ٣","التحاكم لشرع الله - سورة المائدة (48-50)","https://forms.gle/DWQudG1UqzvN88Xt6","إعداد د. محمد محارب"],
-    ["التربية الإسلامية","اختبار الدرس ٤","الاعتصام بالله - سورة آل عمران (100-105)","https://forms.gle/zrqeC7z9GsoT7M1E7","إعداد د. محمد محارب"],
-    ["التربية الإسلامية","اختبار الدرس ٥","سنن الله في المجتمعات","https://forms.gle/upF5oq4koWYEHQ8x9","إعداد د. محمد محارب"],
-    ["التربية الإسلامية","اختبار الدرس ٦","سورة إبراهيم (1-12) تلاوة وتجويد","https://forms.gle/hHsmPG2dWsX4qGmc7","إعداد د. محمد محارب"],
-    ["التربية الإسلامية","اختبار الدرس ٧","سورة إبراهيم (13-34) تلاوة وتجويد","https://forms.gle/4J3q7WJd3RE5cjcD6","إعداد د. محمد محارب"],
-    ["التربية الإسلامية","اختبار الدرس ٨","سورة إبراهيم (35-52) تلاوة وتجويد","https://forms.gle/YPPYV25Fq7AgHcwB8","إعداد د. محمد محارب"],
-    ["التربية الإسلامية","اختبار الدرس ٩","أثر الإيمان في المجتمع البشري","https://forms.gle/vzcTNShgBehYNLCi9","إعداد د. محمد محارب"],
-    ["التربية الإسلامية","اختبار الدرس ١٠","الشرك بالله ظاهر وخفي","https://forms.gle/gSA2wzG4kjLds5fm7","إعداد د. محمد محارب"],
-    ["التربية الإسلامية","اختبار الدرس ١١","الأعمال التي لا ينقطع ثوابها","https://forms.gle/7wkSem2CwAVXDFkE7","إعداد د. محمد محارب"],
-    ["التربية الإسلامية","اختبار الدرس ١٢","موقف الإسلام من البدع","https://forms.gle/TCv5rwmoiqKZKp3p6","إعداد د. محمد محارب"],
-    ["التربية الإسلامية","اختبار الدرس ١٣","القائد الفاتح صلاح الدين الأيوبي","https://forms.gle/yGVWHbAZnszhFTSH9","إعداد د. محمد محارب"],
-    ["التربية الإسلامية","اختبار الدرس ١٤","من أعلام المسلمين: العز بن عبد السلام","https://forms.gle/qvpieFkby5RQ79RL8","إعداد د. محمد محارب"],
-    ["التربية الإسلامية","اختبار الدرس ١٥","فقه الدعوة والجهاد","https://forms.gle/G9mdX7MrMhdsM2Wj7","إعداد د. محمد محارب"],
-    ["التربية الإسلامية","اختبار الدرس ١٦","الأيمان والنذور","https://forms.gle/syDkk2CznWgaWZfK8","إعداد د. محمد محارب"],
-    ["التربية الإسلامية","اختبار الدرس ١٧","الربا","https://forms.gle/9JHhbWisQAPAqpL56","إعداد د. محمد محارب"],
-    ["التربية الإسلامية","اختبار الدرس ١٨","قضايا معاصرة (٢) تنظيم النسل","https://forms.gle/6bdunfmBV76fPcXQ9","إعداد د. محمد محارب"],
-    ["العلوم الحياتية","اختبار البناء الضوئي والتنفس الخلوي","البناء الضوئي والتنفس الخلوي","https://forms.gle/Xnu1dRw7zZas8iqY6",""],
-    ["العلوم الحياتية","اختبار من الجين للبروتين ١","من الجين للبروتين ١","https://docs.google.com/forms/d/e/1FAIpQLSehplgj75n2AgK5TdJPx4tsNiaHj0WiGH9EerZ4lYF2DhGxUg/viewform",""],
-    ["العلوم الحياتية","اختبار من الجين للبروتين ٢","من الجين للبروتين ٢","https://docs.google.com/forms/d/e/1FAIpQLScDNaAr3ixbiIdtcaS3mDg7Ya54Sap6oLJn3vlRRQZsZ5D3vg/viewform",""],
-    ["العلوم الحياتية","اختبار الوراثة ١ (Quizizz)","الوراثة ١","https://quizizz.com/join/quiz/604b240380b7ea001b6d7b5e/start?studentShare=true",""],
-    ["العلوم الحياتية","اختبار الوراثة ٢","الوراثة ٢","https://docs.google.com/forms/d/e/1FAIpQLSfd3YR_nEdf5CyWlpEY7RXnM3PR7Gm-MMNI2GRZPwNV99fdLg/viewform",""],
-    ["العلوم الحياتية","اختبار الجهاز الهيكلي","الجهاز الهيكلي","https://forms.gle/hvnEBMBZ2RLA3yJJA",""],
-    ["العلوم الحياتية","اختبار جهاز الدوران","جهاز الدوران","https://forms.gle/JfE6wAQ8V836ycEz6",""],
-    ["العلوم الحياتية","اختبار الجهاز المناعي","الجهاز المناعي","https://forms.gle/X1rko4prxsrjd29u9",""],
-    ["العلوم الحياتية","اختبار البكتيريا والفيروسات","البكتيريا والفيروسات","https://docs.google.com/forms/d/e/1FAIpQLSdARvWCahTANQp-X_dhvok07MEXUSPPfYuiGphw3M-OtD5Hyg/viewform",""],
-    ["العلوم الحياتية","تجريبي مديرية رفح","نماذج تجريبية شاملة","https://forms.gle/Mdc93UE1ezQNsTS7A",""],
-    ["العلوم الحياتية","امتحان ٢٠٠٧","نماذج تجريبية شاملة","https://gemini.google.com/share/9ef645162a46",""],
-    ["العلوم الحياتية","امتحان ٢٠٠٦","نماذج تجريبية شاملة","https://docs.google.com/forms/d/e/1FAIpQLScxLaiEhcrHjOOOtE-tOJj-7SK5bxp9CyjFvdZ4fh27OWgSmQ/viewform",""],
-    ["الرياضيات","امتحان المتألق: متوسط التغير","الوحدة الأولى - متوسط التغير","https://t.me/The_Brilliant_M_P_Tawjihi/245","امتحان المتألق"],
-    ["الرياضيات","امتحان المتألق: قواعد الاشتقاق","الوحدة الأولى - قواعد الاشتقاق","https://t.me/The_Brilliant_M_P_Tawjihi/258","امتحان المتألق"],
-    ["الرياضيات","امتحان المتألق: الدرس الثالث والرابع","الوحدة الأولى - الدرس الثالث والرابع","https://t.me/The_Brilliant_M_P_Tawjihi/543","امتحان المتألق"],
-    ["الرياضيات","امتحان المتألق: التطبيقات الهندسية","الوحدة الأولى - التطبيقات الهندسية","https://t.me/The_Brilliant_M_P_Tawjihi/599","امتحان المتألق"],
-    ["الرياضيات","امتحان المتألق: التطبيقات الفيزيائية","الوحدة الأولى - التطبيقات الفيزيائية","https://t.me/The_Brilliant_M_P_Tawjihi/616","امتحان المتألق"],
-    ["الرياضيات","امتحان المتألق: قاعدة السلسلة والاشتقاق الضمني","الوحدة الأولى - قاعدة السلسلة والاشتقاق الضمني","https://t.me/The_Brilliant_M_P_Tawjihi/668","امتحان المتألق"],
-    ["الرياضيات","امتحان المتألق: النقط الحرجة والاقترانات المتزايدة والمتناقصة","الوحدة الثانية - النقط الحرجة والاقترانات","https://t.me/The_Brilliant_M_P_Tawjihi/787","امتحان المتألق"],
-    ["الرياضيات","امتحان المتألق: الوحدة الثانية","الوحدة الثانية","https://t.me/The_Brilliant_M_P_Tawjihi/1133","امتحان المتألق"],
-    ["الرياضيات","امتحان المتألق: المصفوفات","الوحدة الثالثة - المصفوفات","https://t.me/The_Brilliant_M_P_Tawjihi/932","امتحان المتألق"],
-    ["الرياضيات","امتحان المتألق: التكامل غير المحدود وتطبيقاته","الوحدة الرابعة - التكامل غير المحدود","https://t.me/The_Brilliant_M_P_Tawjihi/1204","امتحان المتألق"],
-    ["الرياضيات","امتحان المتألق: التكامل المحدود وتطبيقاته","الوحدة الخامسة - التكامل المحدود","https://t.me/The_Brilliant_M_P_Tawjihi/1325","امتحان المتألق"],
-    ["اللغة العربية","اختبار الممنوع من الصرف","الممنوع من الصرف ١ و٢","https://docs.google.com/forms/d/e/1FAIpQLSfLmhp1FekLHSGYNAH8tEsf5wDXR3TT8mN51D3Z_cIGVk_FoA/viewform",""],
-    ["اللغة العربية","اختبار اشتدي أزمة تنفرجي","اشتدي أزمة تنفرجي","https://docs.google.com/forms/d/e/1FAIpQLSf3vCsqcXuFOT91C2x2AtO-Bns9vfOrtKHDKl5ZKhMxHuiAMA/viewform",""],
-    ["اللغة العربية","اختبار غروب الأندلس","غروب الأندلس","https://forms.gle/x7m4RDdEuaakuYRa9",""],
-    ["اللغة العربية","اختبار رسالة إلى صديق قديم","رسالة إلى صديق قديم","https://forms.gle/BHRUWZ2h5aagJVG3A",""],
-    ["اللغة العربية","اختبار تجريبي الأدب والبلاغة","الأدب والبلاغة","https://forms.office.com/r/JmfuwiVM0V",""],
-    ["اللغة العربية","اختبار تجريبي أدب وبلاغة - فصل أول","الأدب والبلاغة","https://docs.google.com/forms/d/1WRctERVFwTaGQOvGQpkzSZu_epIXoAjpeY4YmmLH3tk/edit",""],
-    ["اللغة العربية","اختبار عربي لكل الكتاب","مراجعة شاملة","https://docs.google.com/forms/d/e/1FAIpQLSfRq5qeoeNNI8zq_HODvdf_pAqyIYOfBm0CGXLb3BYLJAyEIw/viewform",""],
-    ["اللغة العربية","اختبار عربي إلكتروني - اختر","اختيار من متعدد","https://docs.google.com/forms/d/e/1FAIpQLSdFmNEUvAHu_6Ahzegue7OvDY_me3v2Z4UEsv9CMG-H5xhnTg/viewform",""],
-    ["اللغة العربية","اختبار تجريبي أدب وبلاغة (Office)","الأدب والبلاغة","https://forms.office.com/pages/responsepage.aspx?id=_x-4l1D9LkqZXj7K8jPOSG4aKqAkyrVKlNCgYKcCI8tURUk5M0NHUzlVS0xOMk1IWlU2WjFaTTZYSC4u&route=shorturl",""],
-    ["الكيمياء","أسئلة متنوعة على أعداد الكم","أعداد الكم","https://forms.gle/vUWg8N8J2LcenJsCA",""],
-    ["الكيمياء","اختبار عدد الكم المغزلي","عدد الكم المغزلي","https://forms.gle/1MVUAhc6v2Q4yNtv5",""],
-    ["الكيمياء","اختبار قواعد التركيب الإلكتروني","قواعد التركيب الإلكتروني","https://forms.gle/N8cLc9jEzdXDzSyJ7",""],
-    ["الكيمياء","اختبار شامل على الوحدة الأولى","الوحدة الأولى","https://forms.gle/EWZ5B5j6mb5qhExo6",""]];
+  var EXAM_LINKS = [["الفيزياء","اختبار الزخم / الدفع ١","الزخم والدفع","https://forms.gle/aaHKzPrAyxfmMvXJA","","درس",0],
+    ["الفيزياء","اختبار الزخم / الدفع ٢","الزخم والدفع","https://forms.gle/28cjwTcm2MeyHzHV7","","درس",1],
+    ["الفيزياء","اختبار الزخم / الدفع ٣","الزخم والدفع","https://forms.gle/vp5FZBWDpf1yet66A","","درس",2],
+    ["الفيزياء","اختبار التصادمات ١","التصادمات","https://forms.gle/neaYK7txczCGXLPP9","","درس",3],
+    ["الفيزياء","اختبار التصادمات ٢","التصادمات","https://forms.gle/h4fdBYRSqgQBogar8","","درس",4],
+    ["الفيزياء","اختبار الزخم / التصادمات ١","الزخم والتصادمات","https://forms.gle/pDB87Epr8jnyqJxA7","","شامل",5],
+    ["الفيزياء","اختبار الزخم / التصادمات ٢","الزخم والتصادمات","https://forms.gle/eBwXbaKUcJEhHsUX6","","شامل",6],
+    ["الفيزياء","اختبار الزخم / التصادمات ٣","الزخم والتصادمات","https://forms.gle/rzTc2Z3TmmNqDotV9","","شامل",7],
+    ["الفيزياء","اختبار التيار الكهربائي والمقاومة","التيار الكهربائي والمقاومة","https://forms.gle/Dmmn7bM1YmTNrciS6","","درس",8],
+    ["الفيزياء","اختبار نظرية ميكانيكا الكم (٧٠ سؤال)","نظرية ميكانيكا الكم","https://forms.gle/QobMhAvENTWQHhWG8","","درس",9],
+    ["التربية الإسلامية","اختبار الدرس ١","منهج التعامل مع القرآن الكريم والسنة","https://forms.gle/ExhxTnfyfNWXTXo68","إعداد د. محمد محارب","درس",0],
+    ["التربية الإسلامية","اختبار الدرس ٢","منهج القرآن في التربية - سورة البقرة (151-157)","https://forms.gle/J1eFbacwRCAZRihH6","إعداد د. محمد محارب","درس",1],
+    ["التربية الإسلامية","اختبار الدرس ٣","التحاكم لشرع الله - سورة المائدة (48-50)","https://forms.gle/DWQudG1UqzvN88Xt6","إعداد د. محمد محارب","درس",2],
+    ["التربية الإسلامية","اختبار الدرس ٤","الاعتصام بالله - سورة آل عمران (100-105)","https://forms.gle/zrqeC7z9GsoT7M1E7","إعداد د. محمد محارب","درس",3],
+    ["التربية الإسلامية","اختبار الدرس ٥","سنن الله في المجتمعات","https://forms.gle/upF5oq4koWYEHQ8x9","إعداد د. محمد محارب","درس",4],
+    ["التربية الإسلامية","اختبار الدرس ٦","سورة إبراهيم (1-12) تلاوة وتجويد","https://forms.gle/hHsmPG2dWsX4qGmc7","إعداد د. محمد محارب","درس",5],
+    ["التربية الإسلامية","اختبار الدرس ٧","سورة إبراهيم (13-34) تلاوة وتجويد","https://forms.gle/4J3q7WJd3RE5cjcD6","إعداد د. محمد محارب","درس",6],
+    ["التربية الإسلامية","اختبار الدرس ٨","سورة إبراهيم (35-52) تلاوة وتجويد","https://forms.gle/YPPYV25Fq7AgHcwB8","إعداد د. محمد محارب","درس",7],
+    ["التربية الإسلامية","اختبار الدرس ٩","أثر الإيمان في المجتمع البشري","https://forms.gle/vzcTNShgBehYNLCi9","إعداد د. محمد محارب","درس",8],
+    ["التربية الإسلامية","اختبار الدرس ١٠","الشرك بالله ظاهر وخفي","https://forms.gle/gSA2wzG4kjLds5fm7","إعداد د. محمد محارب","درس",9],
+    ["التربية الإسلامية","اختبار الدرس ١١","الأعمال التي لا ينقطع ثوابها","https://forms.gle/7wkSem2CwAVXDFkE7","إعداد د. محمد محارب","درس",10],
+    ["التربية الإسلامية","اختبار الدرس ١٢","موقف الإسلام من البدع","https://forms.gle/TCv5rwmoiqKZKp3p6","إعداد د. محمد محارب","درس",11],
+    ["التربية الإسلامية","اختبار الدرس ١٣","القائد الفاتح صلاح الدين الأيوبي","https://forms.gle/yGVWHbAZnszhFTSH9","إعداد د. محمد محارب","درس",12],
+    ["التربية الإسلامية","اختبار الدرس ١٤","من أعلام المسلمين: العز بن عبد السلام","https://forms.gle/qvpieFkby5RQ79RL8","إعداد د. محمد محارب","درس",13],
+    ["التربية الإسلامية","اختبار الدرس ١٥","فقه الدعوة والجهاد","https://forms.gle/G9mdX7MrMhdsM2Wj7","إعداد د. محمد محارب","درس",14],
+    ["التربية الإسلامية","اختبار الدرس ١٦","الأيمان والنذور","https://forms.gle/syDkk2CznWgaWZfK8","إعداد د. محمد محارب","درس",15],
+    ["التربية الإسلامية","اختبار الدرس ١٧","الربا","https://forms.gle/9JHhbWisQAPAqpL56","إعداد د. محمد محارب","درس",16],
+    ["التربية الإسلامية","اختبار الدرس ١٨","قضايا معاصرة (٢) تنظيم النسل","https://forms.gle/6bdunfmBV76fPcXQ9","إعداد د. محمد محارب","درس",17],
+    ["العلوم الحياتية","اختبار البناء الضوئي والتنفس الخلوي","البناء الضوئي والتنفس الخلوي","https://forms.gle/Xnu1dRw7zZas8iqY6","","درس",0],
+    ["العلوم الحياتية","اختبار من الجين للبروتين ١","من الجين للبروتين ١","https://docs.google.com/forms/d/e/1FAIpQLSehplgj75n2AgK5TdJPx4tsNiaHj0WiGH9EerZ4lYF2DhGxUg/viewform","","درس",1],
+    ["العلوم الحياتية","اختبار من الجين للبروتين ٢","من الجين للبروتين ٢","https://docs.google.com/forms/d/e/1FAIpQLScDNaAr3ixbiIdtcaS3mDg7Ya54Sap6oLJn3vlRRQZsZ5D3vg/viewform","","درس",2],
+    ["العلوم الحياتية","اختبار الوراثة ١ (Quizizz)","الوراثة ١","https://quizizz.com/join/quiz/604b240380b7ea001b6d7b5e/start?studentShare=true","","درس",3],
+    ["العلوم الحياتية","اختبار الوراثة ٢","الوراثة ٢","https://docs.google.com/forms/d/e/1FAIpQLSfd3YR_nEdf5CyWlpEY7RXnM3PR7Gm-MMNI2GRZPwNV99fdLg/viewform","","درس",4],
+    ["العلوم الحياتية","اختبار الجهاز الهيكلي","الجهاز الهيكلي","https://forms.gle/hvnEBMBZ2RLA3yJJA","","درس",5],
+    ["العلوم الحياتية","اختبار جهاز الدوران","جهاز الدوران","https://forms.gle/JfE6wAQ8V836ycEz6","","درس",6],
+    ["العلوم الحياتية","اختبار الجهاز المناعي","الجهاز المناعي","https://forms.gle/X1rko4prxsrjd29u9","","درس",7],
+    ["العلوم الحياتية","اختبار البكتيريا والفيروسات","البكتيريا والفيروسات","https://docs.google.com/forms/d/e/1FAIpQLSdARvWCahTANQp-X_dhvok07MEXUSPPfYuiGphw3M-OtD5Hyg/viewform","","درس",8],
+    ["العلوم الحياتية","تجريبي مديرية رفح","نماذج تجريبية شاملة","https://forms.gle/Mdc93UE1ezQNsTS7A","","شامل",9],
+    ["العلوم الحياتية","امتحان ٢٠٠٧","نماذج تجريبية شاملة","https://gemini.google.com/share/9ef645162a46","","شامل",10],
+    ["العلوم الحياتية","امتحان ٢٠٠٦","نماذج تجريبية شاملة","https://docs.google.com/forms/d/e/1FAIpQLScxLaiEhcrHjOOOtE-tOJj-7SK5bxp9CyjFvdZ4fh27OWgSmQ/viewform","","شامل",11],
+    ["الرياضيات","امتحان المتألق: متوسط التغير","الوحدة الأولى - متوسط التغير","https://t.me/The_Brilliant_M_P_Tawjihi/245","امتحان المتألق","درس",0],
+    ["الرياضيات","امتحان المتألق: قواعد الاشتقاق","الوحدة الأولى - قواعد الاشتقاق","https://t.me/The_Brilliant_M_P_Tawjihi/258","امتحان المتألق","درس",1],
+    ["الرياضيات","امتحان المتألق: الدرس الثالث والرابع","الوحدة الأولى - الدرس الثالث والرابع","https://t.me/The_Brilliant_M_P_Tawjihi/543","امتحان المتألق","درس",2],
+    ["الرياضيات","امتحان المتألق: التطبيقات الهندسية","الوحدة الأولى - التطبيقات الهندسية","https://t.me/The_Brilliant_M_P_Tawjihi/599","امتحان المتألق","درس",3],
+    ["الرياضيات","امتحان المتألق: التطبيقات الفيزيائية","الوحدة الأولى - التطبيقات الفيزيائية","https://t.me/The_Brilliant_M_P_Tawjihi/616","امتحان المتألق","درس",4],
+    ["الرياضيات","امتحان المتألق: قاعدة السلسلة والاشتقاق الضمني","الوحدة الأولى - قاعدة السلسلة والاشتقاق الضمني","https://t.me/The_Brilliant_M_P_Tawjihi/668","امتحان المتألق","درس",5],
+    ["الرياضيات","امتحان المتألق: النقط الحرجة والاقترانات المتزايدة والمتناقصة","الوحدة الثانية - النقط الحرجة والاقترانات","https://t.me/The_Brilliant_M_P_Tawjihi/787","امتحان المتألق","درس",6],
+    ["الرياضيات","امتحان المتألق: الوحدة الثانية","الوحدة الثانية","https://t.me/The_Brilliant_M_P_Tawjihi/1133","امتحان المتألق","شامل",7],
+    ["الرياضيات","امتحان المتألق: المصفوفات","الوحدة الثالثة - المصفوفات","https://t.me/The_Brilliant_M_P_Tawjihi/932","امتحان المتألق","درس",8],
+    ["الرياضيات","امتحان المتألق: التكامل غير المحدود وتطبيقاته","الوحدة الرابعة - التكامل غير المحدود","https://t.me/The_Brilliant_M_P_Tawjihi/1204","امتحان المتألق","درس",9],
+    ["الرياضيات","امتحان المتألق: التكامل المحدود وتطبيقاته","الوحدة الخامسة - التكامل المحدود","https://t.me/The_Brilliant_M_P_Tawjihi/1325","امتحان المتألق","درس",10],
+    ["اللغة العربية","اختبار الممنوع من الصرف","الممنوع من الصرف ١ و٢","https://docs.google.com/forms/d/e/1FAIpQLSfLmhp1FekLHSGYNAH8tEsf5wDXR3TT8mN51D3Z_cIGVk_FoA/viewform","","درس",0],
+    ["اللغة العربية","اختبار اشتدي أزمة تنفرجي","اشتدي أزمة تنفرجي","https://docs.google.com/forms/d/e/1FAIpQLSf3vCsqcXuFOT91C2x2AtO-Bns9vfOrtKHDKl5ZKhMxHuiAMA/viewform","","درس",1],
+    ["اللغة العربية","اختبار غروب الأندلس","غروب الأندلس","https://forms.gle/x7m4RDdEuaakuYRa9","","درس",2],
+    ["اللغة العربية","اختبار رسالة إلى صديق قديم","رسالة إلى صديق قديم","https://forms.gle/BHRUWZ2h5aagJVG3A","","درس",3],
+    ["اللغة العربية","اختبار تجريبي الأدب والبلاغة","الأدب والبلاغة","https://forms.office.com/r/JmfuwiVM0V","","شامل",4],
+    ["اللغة العربية","اختبار تجريبي أدب وبلاغة - فصل أول","الأدب والبلاغة","https://docs.google.com/forms/d/1WRctERVFwTaGQOvGQpkzSZu_epIXoAjpeY4YmmLH3tk/edit","","شامل",5],
+    ["اللغة العربية","اختبار عربي لكل الكتاب","مراجعة شاملة","https://docs.google.com/forms/d/e/1FAIpQLSfRq5qeoeNNI8zq_HODvdf_pAqyIYOfBm0CGXLb3BYLJAyEIw/viewform","","شامل",6],
+    ["اللغة العربية","اختبار عربي إلكتروني - اختر","اختيار من متعدد","https://docs.google.com/forms/d/e/1FAIpQLSdFmNEUvAHu_6Ahzegue7OvDY_me3v2Z4UEsv9CMG-H5xhnTg/viewform","","شامل",7],
+    ["اللغة العربية","اختبار تجريبي أدب وبلاغة (Office)","الأدب والبلاغة","https://forms.office.com/pages/responsepage.aspx?id=_x-4l1D9LkqZXj7K8jPOSG4aKqAkyrVKlNCgYKcCI8tURUk5M0NHUzlVS0xOMk1IWlU2WjFaTTZYSC4u&route=shorturl","","شامل",8],
+    ["الكيمياء","أسئلة متنوعة على أعداد الكم","أعداد الكم","https://forms.gle/vUWg8N8J2LcenJsCA","","درس",0],
+    ["الكيمياء","اختبار عدد الكم المغزلي","عدد الكم المغزلي","https://forms.gle/1MVUAhc6v2Q4yNtv5","","درس",1],
+    ["الكيمياء","اختبار قواعد التركيب الإلكتروني","قواعد التركيب الإلكتروني","https://forms.gle/N8cLc9jEzdXDzSyJ7","","درس",2],
+    ["الكيمياء","اختبار شامل على الوحدة الأولى","الوحدة الأولى","https://forms.gle/EWZ5B5j6mb5qhExo6","","شامل",3]];
 
   /* ---------------- السحابة (Supabase) ---------------- */
   var CLOUD = { url: 'https://fbcrrkrydkdvkucusqjx.supabase.co', anon: 'sb_publishable_x-_tm-jJOvsxFJRbR9rTwg_xXwCUxuY' };
@@ -194,9 +199,9 @@
     say('جاري الاستيراد…');
     adminReady().then(function (tk) {
       var rows = EXAM_LINKS.map(function (r) {
-        return { subject: r[0], title: r[1], lesson: r[2], url: r[3], source: r[4], active: true };
+        return { subject: r[0], title: r[1], lesson: r[2], url: r[3], source: r[4], kind: r[5], sort_order: r[6], active: true };
       });
-      return sbWrite('POST', '/rest/v1/exams?on_conflict=url', rows, tk, 'resolution=ignore-duplicates,return=minimal');
+      return sbWrite('POST', '/rest/v1/exams?on_conflict=url', rows, tk, 'resolution=merge-duplicates,return=minimal');
     }).then(function () {
       return loadCloudExams();
     }).then(function () {
@@ -234,7 +239,7 @@
       return loadCloudLibrary();
     }).then(function () {
       var n = (CLOUD_LIB || []).filter(function (f) { return !!f.url; }).length;
-      say('تم ✓ صار في المكتبة ' + arNum(n) + ' رابط كراسة. تقدر تضغط مرة ثانية وما بيتكرروا.', false);
+      say('تم ✓ صار في المكتبة ' + arNum(n) + ' رابط بالمكتبة. تقدر تضغط مرة ثانية وما بيتكرروا.', false);
       renderLibrary();
     }).catch(function (err) {
       var m = String((err && err.message) || '');
@@ -247,7 +252,7 @@
   }
   function loadCloudExams() {
     if (!cloudOn()) return Promise.resolve(false);
-    return sbGet('/rest/v1/exams?select=id,subject,title,lesson,url,source&active=eq.true&order=created_at')
+    return sbGet('/rest/v1/exams?select=id,subject,title,lesson,url,source,kind,sort_order&active=eq.true&order=sort_order')
       .then(function (rows) { CLOUD_EXAMS = Array.isArray(rows) ? rows : []; return true; })
       .catch(function () { return false; });
   }
@@ -263,7 +268,7 @@
   }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function todayKey(d) { d = d || new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
-  var BUILD = 19;
+  var BUILD = 20;
   var MAX_MB = 25;
   function arNum(n) { return String(n).replace(/\d/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; }); }
   function qWord(n) { return arNum(n) + ((n >= 3 && n <= 10) ? ' أسئلة' : ' سؤال'); }
@@ -984,7 +989,14 @@
     var bySub = {};
     (CLOUD_EXAMS || []).forEach(function (e) { (bySub[e.subject] = bySub[e.subject] || []).push(e); });
     var html = Object.keys(bySub).map(function (sub) {
-      var items = bySub[sub].map(function (e) {
+      var rows = bySub[sub].slice().sort(function (a, b) {
+        var ka = (a.kind === 'شامل') ? 1 : 0, kb = (b.kind === 'شامل') ? 1 : 0;
+        if (ka !== kb) return ka - kb;
+        var oa = Number(a.sort_order || 0), ob = Number(b.sort_order || 0);
+        if (oa !== ob) return oa - ob;
+        return String(a.title).localeCompare(String(b.title), 'ar');
+      });
+      function card(e) {
         var n = examQs(e.id).length;
         if (e.url) {
           return '<div class="lib-item"><span class="ic"><svg class="i"><use href="#i-exam"/></svg></span>' +
@@ -996,8 +1008,13 @@
           '<div class="grow"><b>' + esc(e.title) + '</b><span class="small muted">' + qWord(n) +
           (e.lesson ? ' · ' + esc(e.lesson) : '') + '</span></div>' +
           '<button class="link-b" data-exstart="' + esc(e.id) + '">ابدأ</button></div>';
-      }).join('');
-      return '<div class="stack tight" style="margin-bottom:10px"><b class="small">' + esc(sub) + '</b>' + items + '</div>';
+      }
+      var lessonItems = rows.filter(function (e) { return e.kind !== 'شامل'; }).map(card).join('');
+      var allItems = rows.filter(function (e) { return e.kind === 'شامل'; }).map(card).join('');
+      return '<div class="stack tight ex-group"><b class="small ex-sub">' + esc(sub) + '</b>' +
+        (lessonItems ? '<div class="ex-sec">امتحانات الدروس</div>' + lessonItems : '') +
+        (allItems ? '<div class="ex-sec">امتحانات شاملة ومجمّعة</div>' + allItems : '') +
+        '</div>';
     }).join('');
     box.innerHTML = html;
   }
