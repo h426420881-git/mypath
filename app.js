@@ -6,7 +6,7 @@
   'use strict';
 
   /* ---------------- ثوابت ---------------- */
-  var EXAM_DATE = new Date('2027-01-02T08:00:00');
+  var EXAM_DATE = new Date('2027-06-15T08:00:00');
   var JOURNEY_START = new Date('2026-09-01T00:00:00');
   var DAYS = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
   var CORE = ['اللغة العربية', 'اللغة الإنجليزية', 'التربية الإسلامية'];
@@ -358,12 +358,13 @@
 
     var now = new Date();
     var dLeft = Math.max(0, Math.ceil((EXAM_DATE - now) / 86400000));
-    $('#cdDays').textContent = dLeft ? arNum(dLeft) : 'اليوم';
-    if ($('#cdDayUnit')) $('#cdDayUnit').textContent = dLeft ? 'يوم' : '';
+    if ($('#cdToday')) $('#cdToday').textContent = now.toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    $('#cdDays').textContent = arNum(dLeft);
+    if ($('#cdDayUnit')) $('#cdDayUnit').textContent = 'يوم';
     var span = EXAM_DATE - JOURNEY_START;
     var done = Math.min(100, Math.max(0, Math.round((now - JOURNEY_START) / span * 100)));
     $('#cdBar').style.width = done + '%';
-    $('#cdSub').textContent = dLeft ? ('قطعت ' + arNum(done) + '% من رحلة التوجيهي') : 'اليوم موعد الامتحان — الله يوفقك.';
+    if ($('#cdJourney')) $('#cdJourney').textContent = 'قطعت ' + arNum(done) + '% من رحلة التوجيهي';
 
     $('#streakPill').textContent = arNum(S.streak.count || 0) + ' يوم';
   }
