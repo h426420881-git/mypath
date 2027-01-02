@@ -96,7 +96,7 @@
     </form>
   </div>
 
-  <p class="credit"><b>م.مراد</b></p>
+  <p class="credit">إعداد <b>م. مراد حسن</b></p>
 </section>
 
 <!-- ============ التطبيق ============ -->
@@ -130,9 +130,9 @@
       <div class="card countdown">
         <div class="row between">
           <b>باقي على امتحانات التوجيهي</b>
-          <span class="pill">١٥ حزيران ٢٠٢٧</span>
+          <span class="pill">٢ كانون الثاني ٢٠٢٧</span>
         </div>
-        <div class="cd-num"><b id="cdDays">—</b><span>يوم</span></div>
+        <div class="cd-num"><b id="cdDays">—</b><span id="cdDayUnit">يوم</span></div>
         <p class="small muted" id="cdSub">كل يوم بتقرب خطوة</p>
         <div class="bar"><i id="cdBar" style="width:0%"></i></div>
       </div>
@@ -198,6 +198,19 @@
           <p class="small muted" id="tmToday">اليوم: ٠ دقيقة</p>
         </div>
 
+        <div class="card stack">
+          <div class="row between"><b>مدة البومودورو</b><span class="small muted">بتحددها انت</span></div>
+          <div class="grid2">
+            <label class="f"><span>تركيز (دقيقة)</span><input type="number" id="pmFocus" min="1" max="120" step="1" value="25"></label>
+            <label class="f"><span>راحة قصيرة</span><input type="number" id="pmShort" min="1" max="60" step="1" value="5"></label>
+          </div>
+          <div class="grid2">
+            <label class="f"><span>راحة طويلة</span><input type="number" id="pmLong" min="1" max="60" step="1" value="15"></label>
+            <label class="f"><span>جلسات قبل الراحة الطويلة</span><input type="number" id="pmRound" min="2" max="12" step="1" value="4"></label>
+          </div>
+          <button class="btn ghost" id="pmSave">طبّق المدد</button>
+        </div>
+
         <div class="card">
           <b>دقائق اليوم حسب المادة</b>
           <div id="tmBreak" class="stack tight" style="margin-top:10px"></div>
@@ -217,6 +230,15 @@
           </div>
           <button class="btn primary" id="scAdd">أضف للجدول</button>
         </div>
+        <div class="card stack">
+          <div class="row between"><b>تنبيهات الجدول</b><span class="pill" id="notifState">مقفلة</span></div>
+          <p class="small muted">لما يجي وقت فترة بالجدول، بيوصلك تنبيه على جهازك. لازم تسمح بالتنبيهات مرة وحدة.</p>
+          <div class="row">
+            <button class="btn primary grow" id="notifOn">فعّل التنبيهات</button>
+            <button class="btn ghost grow" id="notifOff" hidden>إيقاف</button>
+          </div>
+          <p class="small muted" id="notifHint" hidden></p>
+        </div>
         <div class="card"><b>جدولي الأسبوعي</b><div id="scList" class="stack tight" style="margin-top:10px"></div></div>
       </div>
     </section>
@@ -234,7 +256,7 @@
         <b>أضف علامة</b>
         <div class="grid2">
           <label class="f"><span>المادة</span><select id="mkSubject"></select></label>
-          <label class="f"><span>العلامة</span><input type="number" id="mkMark" min="0" max="100" placeholder="85"></label>
+          <label class="f"><span>العلامة</span><input type="number" id="mkMark" min="0" max="100" placeholder="95"></label>
         </div>
         <button class="btn primary" id="mkAdd">احفظ العلامة</button>
       </div>
@@ -320,8 +342,14 @@
       </div>
 
       <div class="card">
-        <b>قريباً</b>
-        <div class="soon" id="soonList"></div>
+        <b>أدوات الدراسة</b>
+        <div class="grid2" style="margin-top:10px">
+          <button class="tile" data-go="cards"><svg class="i big"><use href="#i-cards"/></svg><b>بطاقات المراجعة</b><span class="small muted">تكرار متباعد</span></button>
+          <button class="tile" data-go="mistakes"><svg class="i big"><use href="#i-x"/></svg><b>بنك الأخطاء</b><span class="small muted">غلطاتك بمكان</span></button>
+          <button class="tile" data-go="exams"><svg class="i big"><use href="#i-exam"/></svg><b>بنك الأسئلة والامتحانات</b><span class="small muted">تصحيح تلقائي</span></button>
+          <button class="tile" data-go="report"><svg class="i big"><use href="#i-chart"/></svg><b>تقرير الأسبوع</b><span class="small muted">مذاكرتك بالأرقام</span></button>
+          <button class="tile" data-go="wall"><svg class="i big"><use href="#i-doc"/></svg><b>الحائط الخاص</b><span class="small muted">مساحتك انت</span></button>
+        </div>
       </div>
 
       <div class="card stack">
@@ -335,7 +363,121 @@
       </div>
 
       <p class="ver" id="appVer">الإصدار ٨</p>
-      <p class="credit">منصة My Path التعليمية — <b>م.مراد</b></p>
+      <p class="credit">منصة My Path التعليمية — إعداد <b>م. مراد حسن</b></p>
+    </section>
+
+
+    <!-- ===== بطاقات المراجعة ===== -->
+    <section class="view" id="v-cards" hidden>
+      <div class="card stack">
+        <div class="row between"><b>بطاقات المراجعة</b><span class="pill" id="cardsDue">٠ مستحقة</span></div>
+        <p class="small muted">البطاقة اللي تعرفها بترجع بعد فترة أطول، واللي بتنساها بترجع بسرعة.</p>
+        <div id="cardsStudy" hidden>
+          <div class="flash" id="flashCard">
+            <b id="flashFront"></b>
+            <span class="flash-back" id="flashBack" hidden></span>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <button class="btn danger grow" id="cardWrong" hidden>ما عرفتها</button>
+            <button class="btn primary grow" id="cardRight" hidden>عرفتها</button>
+          </div>
+          <button class="btn ghost" id="cardShow" style="margin-top:8px">اعرض الجواب</button>
+          <p class="small muted center" id="cardProg"></p>
+        </div>
+        <button class="btn primary" id="cardsStart">ابدأ المراجعة</button>
+      </div>
+      <div class="card stack">
+        <b>أضف بطاقة</b>
+        <div class="grid2">
+          <label class="f"><span>المادة</span><select id="cdSubject"></select></label>
+          <label class="f"><span>الدرس (اختياري)</span><input id="cdUnit" maxlength="40" placeholder="مثال: التزايد والتناقص"></label>
+        </div>
+        <label class="f"><span>الوجه (السؤال)</span><textarea id="cdFront" rows="2" placeholder="مثال: شو شرط النقطة الحرجة؟" maxlength="300"></textarea></label>
+        <label class="f"><span>الظهر (الجواب)</span><textarea id="cdBack" rows="2" placeholder="الجواب المختصر" maxlength="300"></textarea></label>
+        <button class="btn primary" id="cdAdd">احفظ البطاقة</button>
+        <div id="cdList" class="stack tight"></div>
+      </div>
+    </section>
+
+    <!-- ===== بنك الأخطاء ===== -->
+    <section class="view" id="v-mistakes" hidden>
+      <div class="card stack">
+        <div class="row between"><b>بنك الأخطاء</b><span class="pill" id="msCount">٠</span></div>
+        <p class="small muted">كل سؤال بتغلط فيه سجّله هون وراجعه قبل الامتحان. أخطاء الامتحانات الإلكترونية بتنزل هون لحالها.</p>
+        <div class="grid2">
+          <label class="f"><span>المادة</span><select id="msSubject"></select></label>
+          <label class="f"><span>الدرس (اختياري)</span><input id="msUnit" maxlength="40"></label>
+        </div>
+        <label class="f"><span>السؤال</span><textarea id="msQ" rows="2" maxlength="400"></textarea></label>
+        <label class="f"><span>غلطتي</span><textarea id="msWrong" rows="2" maxlength="300" placeholder="شو عملت غلط"></textarea></label>
+        <label class="f"><span>الجواب الصح</span><textarea id="msRight" rows="2" maxlength="300"></textarea></label>
+        <button class="btn primary" id="msAdd">احفظ الخطأ</button>
+      </div>
+      <div class="card"><div id="msList" class="stack tight"></div></div>
+    </section>
+
+    <!-- ===== بنك الأسئلة والامتحانات ===== -->
+    <section class="view" id="v-exams" hidden>
+      <div class="card stack" id="exSetup">
+        <div class="row between"><b>امتحان إلكتروني</b><span class="pill" id="exBank">٠ سؤال</span></div>
+        <p class="small muted">الأسئلة والخيارات بتنخربط، التصحيح تلقائي، وبعد التسليم بتطلع علامتك وأخطاؤك.</p>
+        <label class="f"><span>المادة</span><select id="exSubject"></select></label>
+        <div class="grid2">
+          <label class="f"><span>عدد الأسئلة</span><input type="number" id="exN" min="3" max="30" value="30"></label>
+          <label class="f"><span>الوقت (دقيقة)</span><input type="number" id="exMin" min="5" max="180" value="30"></label>
+        </div>
+        <button class="btn primary" id="exStart">ابدأ الامتحان</button>
+        <p class="small muted" id="exNote"></p>
+      </div>
+
+      <div class="card stack" id="exRun" hidden>
+        <div class="row between"><b id="exClock">30:00</b><span class="small muted" id="exProg"></span></div>
+        <div class="bar"><i id="exBar" style="width:0%"></i></div>
+        <div id="exQ" class="stack"></div>
+        <div class="row">
+          <button class="btn ghost grow" id="exPrev">السابق</button>
+          <button class="btn primary grow" id="exNext">التالي</button>
+        </div>
+        <button class="btn danger" id="exSubmit">سلّم الامتحان</button>
+      </div>
+
+      <div class="card stack" id="exResult" hidden></div>
+
+      <div class="card stack">
+        <b>بنك الأسئلة</b>
+        <div id="qbList" class="stack tight"></div>
+      </div>
+
+      <div class="card stack" id="qbImportCard" hidden>
+        <b>أضف أسئلة (للمشرف)</b>
+        <p class="small muted">الصق الأسئلة بهالصيغة: [{"q":"نص السؤال","opts":["أ","ب","ج","د"],"a":0,"unit":"الوحدة"}] — و a رقم الخيار الصح من ٠.</p>
+        <label class="f"><span>المادة</span><select id="qbSubject"></select></label>
+        <textarea id="qbJson" rows="5" placeholder='[{"q":"...","opts":["...","...","...","..."],"a":0}]'></textarea>
+        <button class="btn primary" id="qbAdd">أضف الأسئلة</button>
+      </div>
+    </section>
+
+    <!-- ===== التقرير الأسبوعي ===== -->
+    <section class="view" id="v-report" hidden>
+      <div class="card">
+        <div class="row between"><b>تقرير الأسبوع</b><span class="pill" id="rpRange"></span></div>
+        <div class="cd-num"><b id="rpTotal">٠</b><span>دقيقة</span></div>
+        <p class="small muted" id="rpSub"></p>
+      </div>
+      <div class="card"><b>دقائق كل يوم</b><div id="rpDays" class="stack tight" style="margin-top:10px"></div></div>
+      <div class="card"><b>حسب المادة</b><div id="rpSubs" class="stack tight" style="margin-top:10px"></div></div>
+      <div class="card"><b>امتحانات هالأسبوع</b><div id="rpExams" class="stack tight" style="margin-top:10px"></div></div>
+    </section>
+
+    <!-- ===== الحائط الخاص ===== -->
+    <section class="view" id="v-wall" hidden>
+      <div class="card stack">
+        <div class="row between"><b>الحائط الخاص</b><span class="pill">لك وحدك</span></div>
+        <p class="small muted">مساحتك انت لحالك، ما حدا بيشوفها. اكتب أفكارك وأسئلتك وشو مضايقك، وارجع اقرأها بعدين.</p>
+        <label class="f"><span>اكتب</span><textarea id="wlText" rows="3" placeholder="اكتب اللي ببالك…" maxlength="1000"></textarea></label>
+        <button class="btn primary" id="wlAdd">انشر على حائطي</button>
+      </div>
+      <div class="card"><div id="wlList" class="stack tight"></div></div>
     </section>
 
   </main>

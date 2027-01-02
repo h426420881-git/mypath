@@ -1,12 +1,12 @@
 /* ================= My Path — منصة دربي التعليمية =================
    نسخة المرحلة الأولى: هوية + رئيسية + حساب + تبويبات جاهزة
-   تطوير: Eng.Hamza Aldous
+   إعداد: م. مراد حسن
 ================================================================= */
 (function () {
   'use strict';
 
   /* ---------------- ثوابت ---------------- */
-  var EXAM_DATE = new Date('2027-06-15T08:00:00');
+  var EXAM_DATE = new Date('2027-01-02T08:00:00');
   var JOURNEY_START = new Date('2026-09-01T00:00:00');
   var DAYS = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
   var CORE = ['اللغة العربية', 'اللغة الإنجليزية', 'التربية الإسلامية'];
@@ -18,14 +18,14 @@
     'شرعي': ['اللغة العربية', 'اللغة الإنجليزية', 'التربية الإسلامية', 'الرياضيات', 'التفسير والحديث', 'الفقه', 'التوحيد']
   };
   var AVATARS = ['spark', 'moon', 'sun', 'book', 'gem', 'target', 'cards', 'dove', 'timer', 'bot'];
-  var SOON = [
-    ['exam', 'بنك الأسئلة', 'أسئلة اختيار من متعدد لكل درس، مع تصحيح فوري.'],
-    ['timer', 'الامتحانات الإلكترونية', 'محاكاة امتحان وزاري بمؤقت وتصحيح تلقائي.'],
-    ['cards', 'بطاقات المراجعة', 'تكرار متباعد يثبّت المعلومة.'],
-    ['x', 'بنك الأخطاء', 'سجّل كل سؤال غلطت فيه وراجعه قبل الامتحان.'],
-    ['doc', 'الحائط الخاص', 'مساحتك تكتب فيها، والمساعد يحلّل كتابتك إذا طلبت.'],
-    ['chart', 'تقرير الأسبوع', 'كم ذاكرت، وشو أنجزت، وكيف بتتحسن.']
-  ];
+  // أسئلة تجريبية (من مراجعة التفاضل) — بتنبدل بأسئلة بنك الأسئلة الكامل
+  var DEMO_Q = {
+    'الرياضيات': [
+      { id: 'qd1', q: 'الدالة ق(س) = س³ − 6س² + 9س متناقصة على الفترة:', opts: ['(1، 3)', '(−∞، 1) و (3، ∞)', '(−1، 3)', '(0، 2)'], a: 0, unit: 'التزايد والتناقص' },
+      { id: 'qd2', q: 'للدالة ق(س) = س³ − 6س² + 9س، النقطة العظمى المحلية هي:', opts: ['(1، 0)', '(1، 4)', '(3، 0)', '(4، 1)'], a: 1, unit: 'القيم القصوى والنقاط الحرجة' },
+      { id: 'qd3', q: 'الدالة هـ(س) = س³ − 3س² + 2 مقعرة للأعلى عندما:', opts: ['س − 1 < 0', '2س > 2', 'س > 2', 'لكل س حقيقية'], a: 1, unit: 'التقعر ونقاط الانعطاف' }
+    ]
+  };
 
   var LS_ACC = 'mypath:accounts';
   var LS_SESS = 'mypath:session';
@@ -43,9 +43,17 @@
   }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function todayKey(d) { d = d || new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
-  var BUILD = 8;
+  var BUILD = 9;
   var MAX_MB = 25;
   function arNum(n) { return String(n).replace(/\d/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; }); }
+  function qWord(n) { return arNum(n) + ((n >= 3 && n <= 10) ? ' أسئلة' : ' سؤال'); }
+  function dueLabel(due) {
+    var k = todayKey();
+    if (!due || due <= k) return 'بترجع اليوم';
+    var d = new Date(due + 'T00:00:00');
+    var days = Math.max(1, Math.round((d - new Date(k + 'T00:00:00')) / 86400000));
+    return 'بترجع بعد ' + arNum(days) + ' يوم';
+  }
   function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function load(k, d) { try { var r = localStorage.getItem(k); return r ? JSON.parse(r) : d; } catch (e) { return d; } }
   function drop(k) { try { localStorage.removeItem(k); } catch (e) {} }
@@ -210,7 +218,14 @@
       dream: { title: '', why: '' },
       library: [],        // [{id, name, subject, kind, unit, size, data, date, by, hasFile}]
       admin: false,       // صلاحية المشرف (الرفع للمكتبة) على هذا الجهاز
-      chat: []            // [{who, text, att}]
+      chat: [],           // [{who, text, att}]
+      pomo: { focus: 25, short: 5, long: 15, round: 4 },
+      notif: { on: false, log: {} },
+      cards: [],          // [{id, subject, unit, front, back, box, due}]
+      mistakes: [],       // [{id, subject, unit, q, wrong, right, date, fixed}]
+      wall: [],           // [{id, text, date}]
+      qbank: JSON.parse(JSON.stringify(DEMO_Q)),
+      attempts: []        // [{id, subject, date, score, total, pct}]
     };
   }
 
@@ -314,7 +329,8 @@
       if (b.dataset.go === v) b.setAttribute('aria-current', 'page');
       else b.removeAttribute('aria-current');
     });
-    var titles = { home: 'الرئيسية', assistant: 'المساعد الدراسي', timer: 'الجدول والمؤقت', progress: 'تقدمي', library: 'المكتبة', more: 'المزيد' };
+    var titles = { home: 'الرئيسية', assistant: 'المساعد الدراسي', timer: 'الجدول والمؤقت', progress: 'تقدمي', library: 'المكتبة', more: 'المزيد',
+      cards: 'بطاقات المراجعة', mistakes: 'بنك الأخطاء', exams: 'بنك الأسئلة والامتحانات', report: 'تقرير الأسبوع', wall: 'الحائط الخاص' };
     $('#hdrTitle').textContent = titles[v] || 'My Path';
     window.scrollTo(0, 0);
     if (v === 'home') renderHome();
@@ -323,6 +339,11 @@
     if (v === 'library') renderLibrary();
     if (v === 'more') renderMore();
     if (v === 'assistant') renderChat();
+    if (v === 'cards') renderCards();
+    if (v === 'mistakes') renderMistakes();
+    if (v === 'exams') renderExams();
+    if (v === 'report') renderReport();
+    if (v === 'wall') renderWall();
   }
 
   /* ---------------- الرئيسية ---------------- */
@@ -337,11 +358,12 @@
 
     var now = new Date();
     var dLeft = Math.max(0, Math.ceil((EXAM_DATE - now) / 86400000));
-    $('#cdDays').textContent = arNum(dLeft);
+    $('#cdDays').textContent = dLeft ? arNum(dLeft) : 'اليوم';
+    if ($('#cdDayUnit')) $('#cdDayUnit').textContent = dLeft ? 'يوم' : '';
     var span = EXAM_DATE - JOURNEY_START;
     var done = Math.min(100, Math.max(0, Math.round((now - JOURNEY_START) / span * 100)));
     $('#cdBar').style.width = done + '%';
-    $('#cdSub').textContent = 'قطعت ' + arNum(done) + '% من رحلة التوجيهي';
+    $('#cdSub').textContent = dLeft ? ('قطعت ' + arNum(done) + '% من رحلة التوجيهي') : 'اليوم موعد الامتحان — الله يوفقك.';
 
     $('#streakPill').textContent = arNum(S.streak.count || 0) + ' يوم';
   }
@@ -381,7 +403,24 @@
   }
 
   /* ---------------- المؤقت ---------------- */
-  var tm = { total: 25 * 60, left: 25 * 60, running: false, id: null, subject: '' };
+  var tm = { phase: 'focus', total: 25 * 60, left: 25 * 60, running: false, id: null, subject: '', count: 0 };
+
+  function pm() { return S.pomo || { focus: 25, short: 5, long: 15, round: 4 }; }
+  function phaseMin(p) {
+    var c = pm();
+    return Math.max(1, Math.round(p === 'long' ? c.long : p === 'short' ? c.short : c.focus));
+  }
+  function applyPomo(preserve) {
+    var t = phaseMin(tm.phase) * 60;
+    if (!preserve || tm.total !== t) { tm.total = t; tm.left = t; }
+  }
+  function hydratePomo() {
+    var c = pm();
+    if ($('#pmFocus')) $('#pmFocus').value = c.focus;
+    if ($('#pmShort')) $('#pmShort').value = c.short;
+    if ($('#pmLong')) $('#pmLong').value = c.long;
+    if ($('#pmRound')) $('#pmRound').value = c.round;
+  }
 
   function renderTimer() {
     var opts = S.subjects.map(function (s) { return '<option' + (s === (tm.subject || S.subjects[0]) ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('');
@@ -389,6 +428,9 @@
     $('#scSubject').innerHTML = opts;
     tm.subject = $('#tmSubject').value || S.subjects[0];
     $('#scDay').innerHTML = DAYS.map(function (d, i) { return '<option value="' + i + '">' + d + '</option>'; }).join('');
+    applyPomo(tm.running);
+    hydratePomo();
+    renderNotifState();
     drawClock();
     drawBreakdown();
     drawSchedule();
@@ -400,6 +442,8 @@
     var pct = 100 - Math.round(tm.left / tm.total * 100);
     $('.tm-ring').style.background =
       'radial-gradient(circle at 50% 45%,var(--surface) 62%,transparent 63%),conic-gradient(var(--mint) ' + pct + '%,var(--surface-2) 0)';
+    var ph = $('#tmPhase');
+    if (ph) ph.textContent = tm.phase === 'long' ? 'راحة طويلة' : tm.phase === 'short' ? 'راحة قصيرة' : 'تركيز';
     $('#tmStart').textContent = tm.running ? 'إيقاف مؤقت' : (tm.left < tm.total ? 'كمّل' : 'ابدأ');
     $('#tmToday').textContent = 'اليوم: ' + arNum(todayMinutes()) + ' دقيقة من ' + arNum(S.goal) + ' دقيقة';
   }
@@ -409,9 +453,18 @@
     tm.left--;
     if (tm.left <= 0) {
       tm.running = false; clearInterval(tm.id);
-      logMinutes(tm.subject, Math.round(tm.total / 60));
-      tm.left = tm.total;
-      toast('خلصت الجلسة، سجّلنا ' + arNum(Math.round(tm.total / 60)) + ' دقيقة');
+      var mins = Math.round(tm.total / 60);
+      if (tm.phase === 'focus') {
+        logMinutes(tm.subject, mins);
+        tm.count = (tm.count || 0) + 1;
+        var perRound = Math.max(2, Math.round(pm().round || 4));
+        tm.phase = (tm.count % perRound === 0) ? 'long' : 'short';
+        notifyUser('خلصت جلسة التركيز', 'سجّلنا ' + mins + ' دقيقة. خد راحة، انت تستاهل.');
+      } else {
+        tm.phase = 'focus';
+        notifyUser('خلصت الراحة', 'يلا نرجع للتركيز.');
+      }
+      applyPomo(false);
       renderTimer();
       return;
     }
@@ -503,8 +556,10 @@
         (f.unit ? ' · ' + esc(f.unit) : '') + ' · ' + esc(f.kind) + '</span></div>' +
         ((f.hasFile || f.data) ?
           ('<span class="lib-actions"><button class="link-b" data-open="' + esc(f.id) + '">فتح</button>' +
-            (isAdmin ? '<button class="link-b" data-dl="' + esc(f.id) + '">تنزيل</button>' : '') + '</span>') :
-          '<span class="small muted">—</span>') +
+            (isAdmin ? '<button class="link-b" data-dl="' + esc(f.id) + '">تنزيل</button>' +
+              '<button class="link-b del" data-del="' + esc(f.id) + '">حذف</button>' : '') + '</span>') :
+          (isAdmin ? '<span class="lib-actions"><button class="link-b del" data-del="' + esc(f.id) + '">حذف</button></span>' :
+            '<span class="small muted">—</span>')) +
         '</div>';
     }).join('');
   }
@@ -572,9 +627,330 @@
   }
 
   function renderMore() {
-    $('#soonList').innerHTML = SOON.map(function (s) {
-      return '<div class="soon-i"><span class="si"><svg class="i"><use href="#i-' + s[0] + '"/></svg></span><div><b>' + esc(s[1]) + '</b><span class="small muted">' + esc(s[2]) + '</span></div></div>';
+    renderNotifState();
+  }
+
+  /* ---------------- تنبيهات ---------------- */
+  function notifOn() { return !!(S && S.notif && S.notif.on); }
+  function notifyUser(title, body) {
+    toast(title + (body ? ' — ' + body : ''));
+    try {
+      if ('Notification' in window && Notification.permission === 'granted' && notifOn()) {
+        new Notification(title, { body: body || '', icon: 'icons/icon-192.png', tag: 'mypath-' + Date.now() });
+      }
+    } catch (e) {}
+  }
+  function renderNotifState() {
+    var st = $('#notifState');
+    if (!st) return;
+    var on = notifOn();
+    st.textContent = on ? 'شغالة' : 'مقفلة';
+    $('#notifOn').hidden = on;
+    $('#notifOff').hidden = !on;
+    var h = $('#notifHint');
+    if (!on) { h.hidden = true; return; }
+    h.hidden = false;
+    if ('Notification' in window && Notification.permission === 'denied') {
+      h.textContent = 'المتصفح مانع تنبيهات الموقع. بتقدر ترجّعها من إعدادات الموقع بالمتصفح، وهلق بتنوصلك التنبيهات جوّا المنصة.';
+    } else {
+      h.textContent = 'خلي المنصة مفتوحة أو مثبّتة على شاشتك عشان يوصلك التنبيه بوقته.';
+    }
+  }
+  function enableNotif() {
+    var fired = false;
+    var on = function () {
+      if (fired) return;
+      fired = true;
+      S.notif = S.notif || { log: {} };
+      S.notif.on = true;
+      saveUser();
+      renderNotifState();
+      toast('صارت تنبيهات الجدول شغالة');
+    };
+    if (!('Notification' in window) || Notification.permission === 'granted') return on();
+    try {
+      var p = Notification.requestPermission(on);
+      if (p && p.then) p.then(on).catch(on);
+      setTimeout(on, 2500);
+    } catch (e) { on(); }
+  }
+  function checkSchedule() {
+    if (!S || !notifOn()) return;
+    var now = new Date();
+    var day = now.getDay();
+    var hm = pad(now.getHours()) + ':' + pad(now.getMinutes());
+    var k = todayKey();
+    S.notif.log = S.notif.log || {};
+    var fired = S.notif.log[k] = S.notif.log[k] || [];
+    var changed = false;
+    (S.sched || []).forEach(function (r) {
+      if (Number(r.day) !== day || r.from !== hm || fired.indexOf(r.id) > -1) return;
+      fired.push(r.id); changed = true;
+      notifyUser('وقت ' + r.subject, 'فترتك من ' + r.from + ' لـ ' + r.to + ' — يلا نبلش.');
+    });
+    if (changed) {
+      var keys = Object.keys(S.notif.log).sort();
+      while (keys.length > 7) { delete S.notif.log[keys.shift()]; }
+      saveUser();
+    }
+  }
+
+  /* ---------------- بطاقات المراجعة ---------------- */
+  var study = { list: [], i: 0, shown: false };
+  function cardsDue() {
+    var k = todayKey();
+    return (S.cards || []).filter(function (c) { return !c.due || c.due <= k; });
+  }
+  function renderCards() {
+    var opts = S.subjects.map(function (s) { return '<option>' + esc(s) + '</option>'; }).join('');
+    $('#cdSubject').innerHTML = opts;
+    var due = cardsDue();
+    $('#cardsDue').textContent = arNum(due.length) + ' مستحقة';
+    $('#cardsStart').hidden = !due.length;
+    $('#cardsStart').textContent = 'ابدأ المراجعة (' + arNum(due.length) + ')';
+    var all = (S.cards || []).slice().reverse();
+    if (!all.length) {
+      $('#cdList').innerHTML = '<div class="empty">ما في بطاقات بعد. أضف أول بطاقة من فوق.</div>';
+      return;
+    }
+    $('#cdList').innerHTML = all.map(function (c) {
+      return '<div class="lib-item"><span class="ic">' + arNum(c.box || 1) + '</span>' +
+        '<div class="grow"><b>' + esc(c.front) + '</b><span class="small muted">' + esc(c.subject) +
+        (c.unit ? ' · ' + esc(c.unit) : '') + ' · ' + dueLabel(c.due) + '</span></div>' +
+        '<button class="link-b" data-delcard="' + esc(c.id) + '">حذف</button></div>';
     }).join('');
+  }
+  function startStudy() {
+    study.list = cardsDue().slice();
+    if (!study.list.length) return toast('ما في بطاقات مستحقة هلق');
+    study.i = 0; study.shown = false;
+    $('#cardsStudy').hidden = false;
+    drawCard();
+  }
+  function drawCard() {
+    var c = study.list[study.i];
+    if (!c) {
+      $('#cardsStudy').hidden = true;
+      toast('خلصت مراجعة البطاقات');
+      renderCards();
+      return;
+    }
+    $('#flashFront').textContent = c.front;
+    $('#flashBack').textContent = c.back;
+    $('#flashBack').hidden = !study.shown;
+    $('#cardShow').hidden = study.shown;
+    $('#cardRight').hidden = !study.shown;
+    $('#cardWrong').hidden = !study.shown;
+    $('#cardProg').textContent = 'بطاقة ' + arNum(study.i + 1) + ' من ' + arNum(study.list.length);
+  }
+  function gradeCard(known) {
+    var c = study.list[study.i];
+    if (!c) return;
+    var box = known ? Math.min(5, (c.box || 1) + 1) : 1;
+    var gaps = [0, 0, 1, 3, 7, 16];
+    var d = new Date();
+    d.setDate(d.getDate() + (gaps[box] || 1));
+    c.box = box;
+    c.due = todayKey(d);
+    saveUser();
+    study.i++; study.shown = false;
+    drawCard();
+  }
+
+  /* ---------------- بنك الأخطاء ---------------- */
+  function renderMistakes() {
+    var opts = S.subjects.map(function (s) { return '<option>' + esc(s) + '</option>'; }).join('');
+    $('#msSubject').innerHTML = opts;
+    var list = (S.mistakes || []).slice().reverse();
+    $('#msCount').textContent = arNum(list.length) + ' خطأ';
+    if (!list.length) {
+      $('#msList').innerHTML = '<div class="empty">بنك أخطائك فاضي. كل غلطة بتسجّلها هون بترجع تراجعها قبل الامتحان.</div>';
+      return;
+    }
+    $('#msList').innerHTML = list.map(function (m) {
+      return '<div class="mist-item' + (m.fixed ? ' fixed' : '') + '">' +
+        '<div class="row between"><b>' + esc(m.subject) + (m.unit ? ' · ' + esc(m.unit) : '') + '</b>' +
+        '<span class="small muted">' + esc(m.date) + '</span></div>' +
+        '<p class="small"><b>السؤال:</b> ' + esc(m.q) + '</p>' +
+        (m.wrong ? '<p class="small muted"><b>غلطتي:</b> ' + esc(m.wrong) + '</p>' : '') +
+        (m.right ? '<p class="small"><b>الصح:</b> ' + esc(m.right) + '</p>' : '') +
+        '<div class="row"><button class="btn ghost grow" data-fixms="' + esc(m.id) + '">' +
+        (m.fixed ? 'رجّعه للمراجعة' : 'خلصت مراجعته') + '</button>' +
+        '<button class="btn danger grow" data-delms="' + esc(m.id) + '">حذف</button></div></div>';
+    }).join('');
+  }
+  function addMistake(subject, unit, q, wrong, right) {
+    S.mistakes = S.mistakes || [];
+    S.mistakes.push({
+      id: 'x' + Date.now() + Math.random().toString(36).slice(2, 6),
+      subject: subject, unit: unit || '', q: q, wrong: wrong || '', right: right || '',
+      date: todayKey(), fixed: false
+    });
+  }
+
+  /* ---------------- بنك الأسئلة والامتحانات ---------------- */
+  var ex = { run: false, qs: [], picks: [], i: 0, left: 0, id: null, subject: '', total: 0 };
+  function qbOf(subject) { return ((S.qbank || {})[subject] || []); }
+  function shuffle(a) {
+    a = a.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function renderExams() {
+    var opts = S.subjects.map(function (s) { return '<option>' + esc(s) + '</option>'; }).join('');
+    $('#exSubject').innerHTML = opts;
+    $('#qbSubject').innerHTML = opts;
+    var totalQ = 0;
+    Object.keys(S.qbank || {}).forEach(function (k) { totalQ += (S.qbank[k] || []).length; });
+    $('#exBank').textContent = qWord(totalQ);
+    var cur = qbOf($('#exSubject').value);
+    $('#exNote').textContent = cur.length
+      ? ('بنك ' + $('#exSubject').value + ' فيه ' + qWord(cur.length) + '. الامتحان الكامل ٣٠ سؤال.')
+      : ('ما في أسئلة لـ' + $('#exSubject').value + ' بعد — الأسئلة بتنزل من صاحب المنصة.');
+    var rows = [];
+    Object.keys(S.qbank || {}).forEach(function (sub) {
+      (S.qbank[sub] || []).forEach(function (q) {
+        rows.push('<div class="lib-item"><span class="ic"><svg class="i"><use href="#i-exam"/></svg></span>' +
+          '<div class="grow"><b>' + esc(q.q) + '</b><span class="small muted">' + esc(sub) +
+          (q.unit ? ' · ' + esc(q.unit) : '') + ' · ' + arNum((q.opts || []).length) + ' خيارات</span></div>' +
+          (S.admin ? '<button class="link-b" data-delq="' + esc(q.id) + '">حذف</button>' : '') + '</div>');
+      });
+    });
+    $('#qbList').innerHTML = rows.length ? rows.join('') : '<div class="empty">بنك الأسئلة فاضي لسا. أول ما توصل الأسئلة بتنزل هون.</div>';
+    $('#qbImportCard').hidden = !S.admin;
+  }
+  function startExam() {
+    var subject = $('#exSubject').value;
+    var bank = qbOf(subject);
+    if (!bank.length) return toast('ما في أسئلة بهالمادة بعد');
+    var want = Number($('#exN').value) || 30;
+    var n = Math.min(want, bank.length);
+    ex.qs = shuffle(bank).slice(0, n).map(function (q) {
+      var order = shuffle(q.opts.map(function (_, i) { return i; }));
+      return {
+        q: q.q, unit: q.unit || '',
+        opts: order.map(function (i) { return q.opts[i]; }),
+        a: order.indexOf(q.a)
+      };
+    });
+    ex.picks = ex.qs.map(function () { return -1; });
+    ex.i = 0; ex.subject = subject; ex.run = true;
+    ex.left = Math.max(1, Number($('#exMin').value) || 30) * 60;
+    ex.total = ex.left;
+    $('#exRun').hidden = false;
+    $('#exResult').hidden = true;
+    if ($('#exSetup')) $('#exSetup').hidden = true;
+    clearInterval(ex.id);
+    ex.id = setInterval(exTick, 1000);
+    drawExamQ();
+  }
+  function exTick() {
+    if (!ex.run) return;
+    ex.left--;
+    var m = Math.floor(ex.left / 60), s = ex.left % 60;
+    $('#exClock').textContent = pad(m) + ':' + pad(s);
+    if (ex.left <= 0) {
+      clearInterval(ex.id);
+      toast('خلص الوقت — بنسلّم الامتحان');
+      submitExam();
+    }
+  }
+  function drawExamQ() {
+    var q = ex.qs[ex.i];
+    if (!q) return;
+    $('#exProg').textContent = 'سؤال ' + arNum(ex.i + 1) + ' من ' + arNum(ex.qs.length);
+    $('#exBar').style.width = Math.round((ex.i + 1) / ex.qs.length * 100) + '%';
+    var opts = q.opts.map(function (o, i) {
+      return '<button class="opt-b' + (ex.picks[ex.i] === i ? ' on' : '') + '" data-opt="' + i + '">' +
+        '<span class="opt-k">' + ['أ', 'ب', 'ج', 'د', 'هـ', 'و'][i] + '</span>' + esc(o) + '</button>';
+    }).join('');
+    $('#exQ').innerHTML = '<div class="exam-q"><b>' + esc(q.q) + '</b>' +
+      (q.unit ? '<span class="small muted">' + esc(q.unit) + '</span>' : '') + '</div>' +
+      '<div class="opts">' + opts + '</div>';
+    $('#exPrev').disabled = ex.i === 0;
+    $('#exNext').hidden = ex.i >= ex.qs.length - 1;
+  }
+  function submitExam() {
+    if (!ex.run) return;
+    ex.run = false;
+    clearInterval(ex.id);
+    var score = 0;
+    var wrong = [];
+    ex.qs.forEach(function (q, i) {
+      if (ex.picks[i] === q.a) score++;
+      else wrong.push({ q: q.q, unit: q.unit, right: q.opts[q.a], pick: ex.picks[i] > -1 ? q.opts[ex.picks[i]] : '' });
+    });
+    var pct = Math.round(score / ex.qs.length * 100);
+    S.attempts = S.attempts || [];
+    S.attempts.push({ id: 'a' + Date.now(), subject: ex.subject, date: todayKey(), score: score, total: ex.qs.length, pct: pct });
+    wrong.forEach(function (w) { addMistake(ex.subject, w.unit, w.q, w.pick || 'ما جاوبت', w.right); });
+    saveUser();
+    $('#exRun').hidden = true;
+    if ($('#exSetup')) $('#exSetup').hidden = false;
+    var r = $('#exResult');
+    r.hidden = false;
+    r.innerHTML = '<div class="row between"><b>نتيجتك</b><span class="pill">' + esc(ex.subject) + '</span></div>' +
+      '<div class="cd-num"><b>' + arNum(score) + '</b><span>من ' + arNum(ex.qs.length) + '</span></div>' +
+      '<p class="small muted">' + arNum(pct) + '% — ' + (pct >= 85 ? 'ممتاز، استمر' : pct >= 60 ? 'كويس، راجع أخطاءك وبتتحسن' : 'ما تزعل، راجع أخطاءك وحدة وحدة') + '</p>' +
+      (wrong.length ? '<div class="stack tight">' + wrong.map(function (w) {
+        return '<div class="mist-item"><p class="small"><b>' + esc(w.q) + '</b></p>' +
+          '<p class="small muted">جوابك: ' + esc(w.pick || 'ما جاوبت') + '</p>' +
+          '<p class="small">الصح: ' + esc(w.right) + '</p></div>';
+      }).join('') + '</div><p class="small muted">أخطاؤك نزلت على بنك الأخطاء.</p>' :
+        '<p class="small">ما في ولا غلطة 👌</p>') +
+      '<button class="btn primary" id="exAgain">امتحان جديد</button>';
+    $('#exAgain').addEventListener('click', function () { r.hidden = true; renderExams(); });
+  }
+
+  /* ---------------- التقرير الأسبوعي ---------------- */
+  function renderReport() {
+    var days = [], total = 0, bySub = {};
+    for (var i = 6; i >= 0; i--) {
+      var d = new Date();
+      d.setDate(d.getDate() - i);
+      var k = todayKey(d);
+      var t = S.log[k] || {};
+      var m = Object.keys(t).reduce(function (a, x) { return a + t[x]; }, 0);
+      days.push({ d: d, m: m });
+      total += m;
+      Object.keys(t).forEach(function (x) { bySub[x] = (bySub[x] || 0) + t[x]; });
+    }
+    var first = days[0].d, last = days[days.length - 1].d;
+    $('#rpRange').textContent = arNum(first.getDate()) + '/' + arNum(first.getMonth() + 1) + ' — ' + arNum(last.getDate()) + '/' + arNum(last.getMonth() + 1);
+    $('#rpTotal').textContent = arNum(total);
+    var best = days.slice().sort(function (a, b) { return b.m - a.m; })[0];
+    $('#rpSub').textContent = total
+      ? ('معدل ' + arNum(Math.round(total / 7)) + ' دقيقة باليوم · أحسن يوم: ' + DAYS[best.d.getDay()] + ' بـ ' + arNum(best.m) + ' دقيقة · سلسلتك ' + arNum((S.streak || {}).count || 0) + ' يوم')
+      : 'ما في دقائق مسجّلة هالأسبوع. ابدأ جلسة تركيز وحدة وبتشوف الفرق.';
+    var maxD = Math.max.apply(null, days.map(function (x) { return x.m; }).concat([1]));
+    $('#rpDays').innerHTML = days.map(function (x) {
+      return '<div><div class="row between small"><span>' + DAYS[x.d.getDay()] + '</span><b>' + arNum(x.m) + ' د</b></div>' +
+        '<div class="bar"><i style="width:' + Math.round(x.m / maxD * 100) + '%"></i></div></div>';
+    }).join('');
+    var subs = Object.keys(bySub).sort(function (a, b) { return bySub[b] - bySub[a]; });
+    var maxS = Math.max.apply(null, subs.map(function (s) { return bySub[s]; }).concat([1]));
+    $('#rpSubs').innerHTML = subs.length ? subs.map(function (s) {
+      return '<div><div class="row between small"><span>' + esc(s) + '</span><b>' + arNum(bySub[s]) + ' د</b></div>' +
+        '<div class="bar"><i style="width:' + Math.round(bySub[s] / maxS * 100) + '%"></i></div></div>';
+    }).join('') : '<div class="empty">ما في بيانات مواد بعد.</div>';
+    var since = todayKey(new Date(Date.now() - 6 * 86400000));
+    var att = (S.attempts || []).filter(function (a) { return a.date >= since; });
+    $('#rpExams').innerHTML = att.length ? att.slice().reverse().map(function (a) {
+      return '<div class="row between small"><span>' + esc(a.subject) + ' · ' + esc(a.date) + '</span><b>' + arNum(a.pct) + '%</b></div>';
+    }).join('') : '<div class="empty">ما في امتحانات هالأسبوع.</div>';
+  }
+
+  /* ---------------- الحائط الخاص ---------------- */
+  function renderWall() {
+    var list = (S.wall || []).slice().reverse();
+    $('#wlList').innerHTML = list.length ? list.map(function (w) {
+      return '<div class="mist-item"><div class="row between"><span class="small muted">' + esc(w.date) + '</span>' +
+        '<button class="link-b" data-delwall="' + esc(w.id) + '">حذف</button></div>' +
+        '<p class="small">' + esc(w.text) + '</p></div>';
+    }).join('') : '<div class="empty">حائطك فاضي. اكتب أول شي ببالك من فوق.</div>';
   }
 
   /* ---------------- الأحداث ---------------- */
@@ -797,6 +1173,139 @@
       if (this.files && this.files[0]) { sendChat('', this.files[0].name); this.value = ''; }
     });
 
+    // البومودورو — كل طالب بيحدد مدده
+    $('#pmSave').addEventListener('click', function () {
+      S.pomo = {
+        focus: Math.max(1, Math.min(120, Number($('#pmFocus').value) || 25)),
+        short: Math.max(1, Math.min(60, Number($('#pmShort').value) || 5)),
+        long: Math.max(1, Math.min(60, Number($('#pmLong').value) || 15)),
+        round: Math.max(2, Math.min(12, Number($('#pmRound').value) || 4))
+      };
+      tm.running = false; clearInterval(tm.id);
+      tm.phase = 'focus'; tm.count = 0;
+      applyPomo(false);
+      saveUser(); hydratePomo(); drawClock();
+      toast('انحفظت مدد البومودورو');
+    });
+
+    // تنبيهات الجدول
+    $('#notifOn').addEventListener('click', enableNotif);
+    $('#notifOff').addEventListener('click', function () {
+      S.notif = S.notif || { log: {} };
+      S.notif.on = false; saveUser(); renderNotifState();
+      toast('انوقفت تنبيهات الجدول');
+    });
+
+    // بطاقات المراجعة
+    $('#cdAdd').addEventListener('click', function () {
+      var f = $('#cdFront').value.trim(), b = $('#cdBack').value.trim();
+      if (!f || !b) return toast('اكتب وجه البطاقة وجوابها');
+      S.cards = S.cards || [];
+      S.cards.push({
+        id: 'c' + Date.now() + Math.random().toString(36).slice(2, 6),
+        subject: $('#cdSubject').value, unit: $('#cdUnit').value.trim(),
+        front: f, back: b, box: 1, due: todayKey()
+      });
+      $('#cdFront').value = ''; $('#cdBack').value = ''; $('#cdUnit').value = '';
+      saveUser(); renderCards(); toast('انحفظت البطاقة');
+    });
+    $('#cardsStart').addEventListener('click', startStudy);
+    $('#cardShow').addEventListener('click', function () { study.shown = true; drawCard(); });
+    $('#cardRight').addEventListener('click', function () { gradeCard(true); });
+    $('#cardWrong').addEventListener('click', function () { gradeCard(false); });
+
+    // بنك الأخطاء
+    $('#msAdd').addEventListener('click', function () {
+      var q = $('#msQ').value.trim();
+      if (!q) return toast('اكتب السؤال');
+      addMistake($('#msSubject').value, $('#msUnit').value.trim(), q, $('#msWrong').value.trim(), $('#msRight').value.trim());
+      $('#msQ').value = ''; $('#msWrong').value = ''; $('#msRight').value = ''; $('#msUnit').value = '';
+      saveUser(); renderMistakes(); toast('انحفظ الخطأ ببنك الأخطاء');
+    });
+
+    // الامتحانات وبنك الأسئلة
+    $('#exStart').addEventListener('click', startExam);
+    $('#exPrev').addEventListener('click', function () { if (ex.i > 0) { ex.i--; drawExamQ(); } });
+    $('#exNext').addEventListener('click', function () { if (ex.i < ex.qs.length - 1) { ex.i++; drawExamQ(); } });
+    $('#exSubmit').addEventListener('click', function () {
+      showModal('تسليم الامتحان', 'بتسلّم هلق وبتطلع علامتك وأخطاؤك؟', 'سلّم', function () { closeModal(); submitExam(); });
+    });
+    $('#exSubject').addEventListener('change', renderExams);
+    $('#qbAdd').addEventListener('click', function () {
+      var sub = $('#qbSubject').value;
+      var raw = ($('#qbJson').value || '').trim();
+      if (!raw) return toast('الصق الأسئلة أول');
+      var arr;
+      try { arr = JSON.parse(raw); } catch (e) { return toast('الصيغة غلط — لازم تكون JSON'); }
+      if (!Array.isArray(arr)) arr = [arr];
+      var ok = 0;
+      arr.forEach(function (q) {
+        if (!q || !q.q || !Array.isArray(q.opts) || q.opts.length < 2) return;
+        var k = Number(q.a);
+        if (isNaN(k) || k < 0 || k >= q.opts.length) return;
+        S.qbank = S.qbank || {};
+        S.qbank[sub] = S.qbank[sub] || [];
+        S.qbank[sub].push({
+          id: 'q' + Date.now() + Math.random().toString(36).slice(2, 6),
+          q: String(q.q), opts: q.opts.map(String), a: k, unit: q.unit ? String(q.unit) : ''
+        });
+        ok++;
+      });
+      saveUser(); $('#qbJson').value = ''; renderExams();
+      toast(ok ? ('انضاف ' + arNum(ok) + ' سؤال') : 'ما انضاف ولا سؤال — تأكد من الصيغة');
+    });
+
+    // الحائط الخاص
+    $('#wlAdd').addEventListener('click', function () {
+      var t = $('#wlText').value.trim();
+      if (!t) return toast('اكتب شي أول');
+      S.wall = S.wall || [];
+      S.wall.push({ id: 'w' + Date.now(), text: t, date: todayKey() });
+      $('#wlText').value = ''; saveUser(); renderWall(); toast('اننشر على حائطك');
+    });
+
+    // أزرار القوائم الجديدة
+    document.addEventListener('click', function (ev) {
+      var t;
+      if ((t = ev.target.closest('[data-del]'))) {
+        var fid = t.dataset.del;
+        showModal('حذف الملف', 'رح ينحذف الملف من المكتبة نهائيًا.', 'احذف', function () {
+          S.library = (S.library || []).filter(function (f) { return f.id !== fid; });
+          try { idbDel(fid); } catch (e) {}
+          saveUser(); closeModal(); renderLibrary(); toast('انحذف الملف');
+        });
+        return;
+      }
+      if ((t = ev.target.closest('[data-delcard]'))) {
+        S.cards = (S.cards || []).filter(function (c) { return c.id !== t.dataset.delcard; });
+        saveUser(); renderCards(); return;
+      }
+      if ((t = ev.target.closest('[data-delms]'))) {
+        S.mistakes = (S.mistakes || []).filter(function (m) { return m.id !== t.dataset.delms; });
+        saveUser(); renderMistakes(); return;
+      }
+      if ((t = ev.target.closest('[data-fixms]'))) {
+        (S.mistakes || []).forEach(function (m) { if (m.id === t.dataset.fixms) m.fixed = !m.fixed; });
+        saveUser(); renderMistakes(); return;
+      }
+      if ((t = ev.target.closest('[data-delwall]'))) {
+        S.wall = (S.wall || []).filter(function (w) { return w.id !== t.dataset.delwall; });
+        saveUser(); renderWall(); return;
+      }
+      if ((t = ev.target.closest('[data-delq]'))) {
+        var qid = t.dataset.delq;
+        Object.keys(S.qbank || {}).forEach(function (k) {
+          S.qbank[k] = (S.qbank[k] || []).filter(function (q) { return q.id !== qid; });
+        });
+        saveUser(); renderExams(); return;
+      }
+      if ((t = ev.target.closest('[data-opt]'))) {
+        if (!ex.run) return;
+        ex.picks[ex.i] = Number(t.dataset.opt);
+        drawExamQ();
+      }
+    });
+
     // تبويبات داخلية
     $$('.seg-b[data-ttab]').forEach(function (b) {
       b.addEventListener('click', function () {
@@ -825,6 +1334,8 @@
     $('#avRow').innerHTML = avHtml(AVATARS[0]);
     $('#aBranch').innerHTML = Object.keys(BRANCHES).map(function (b) { return '<option>' + b + '</option>'; }).join('');
     bind();
+    setInterval(checkSchedule, 20000);
+    setTimeout(checkSchedule, 4000);
     applyTheme();
     var sess = load(LS_SESS, '');
     if (sess && accounts()[sess]) {
