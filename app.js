@@ -125,7 +125,7 @@
   }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function todayKey(d) { d = d || new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
-  var BUILD = 13;
+  var BUILD = 14;
   var MAX_MB = 25;
   function arNum(n) { return String(n).replace(/\d/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; }); }
   function qWord(n) { return arNum(n) + ((n >= 3 && n <= 10) ? ' أسئلة' : ' سؤال'); }
@@ -1096,9 +1096,9 @@
       var subject = $('#libSubject').value, kind = $('#libKind').value, unit = $('#libUnit').value.trim();
       var MAX = MAX_MB * 1024 * 1024;
       if (cloudOn()) {
-        if (!adminToken()) return toast('سجّل دخول المشرف أول');
+        if (!adminToken()) return toast('سجّل دخول المشرف من المزيد أول');
         var arr = Array.prototype.slice.call(files);
-        var doneC = 0, okC = 0, failC = 0;
+        var doneC = 0, okC = 0, failC = 0, lastErr = '';
         function stepC() {
           if (++doneC < arr.length) return;
           loadCloudLibrary().then(function () {
@@ -1106,13 +1106,14 @@
             $('#libFile').value = ''; $('#libUnit').value = '';
             $('#libFileName').textContent = 'اختار ملفات للرفع';
             $('#libFileName').parentNode.classList.remove('on');
-            toast(okC ? ('انرفع ' + arNum(okC) + ' ملف للمكتبة') : 'ما قدرنا نرفع الملف — جرّب مرة تانية');
+            toast(okC ? ('انرفع ' + arNum(okC) + ' ملف للمكتبة') : ('ما انرفع: ' + (lastErr || 'خطأ غير معروف')));
           });
         }
         arr.forEach(function (f) {
           if (f.size > MAX) { failC++; stepC(); return; }
           var cid = 'f' + Date.now() + Math.random().toString(36).slice(2, 8);
-          var cpath = cid + '-' + f.name.replace(/[^\w.\-]+/g, '_');
+          var ext = (f.name.match(/\.[A-Za-z0-9]{1,8}$/) || [''])[0];
+          var cpath = cid + ext;
           adminReady().then(function (tk) {
             return fetch(sbUrl('/storage/v1/object/library/' + encodeURIComponent(cpath)), {
               method: 'POST',
@@ -1126,7 +1127,7 @@
                 }, tk);
               });
           }).then(function () { okC++; stepC(); })
-            .catch(function () { failC++; stepC(); });
+            .catch(function (e) { failC++; lastErr = (e && e.message) ? e.message : 'error'; stepC(); });
         });
         return;
       }
@@ -1190,12 +1191,25 @@
       var em = ($('#adminEmail').value || '').trim(), pw = $('#adminPass').value;
       if (!em || !pw) return toast('اكتب الإيميل وكلمة المرور');
       cloudLogin(em, pw).then(function () {
-        S.admin = true; saveUser(); hydrateSettings();
         $('#adminPass').value = '';
-        toast('تم دخول المشرف');
-        loadCloudLibrary().then(renderLibrary);
-        loadCloudQuestions().then(function () { renderExams(); renderHomeExams(); });
-      }).catch(function () { toast('الإيميل أو كلمة المرور غلط'); });
+        return fetch(sbUrl('/rest/v1/admins?select=user_id'), { headers: sbHeaders(adminToken()) })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .catch(function () { return null; })
+          .then(function (rows) {
+            var isAdm = Array.isArray(rows) && rows.length > 0;
+            S.admin = isAdm; saveUser(); hydrateSettings();
+            if (isAdm) {
+              toast('تم دخول المشرف');
+              loadCloudLibrary().then(renderLibrary);
+              loadCloudQuestions().then(function () { renderExams(); renderHomeExams(); });
+            } else {
+              renderLibrary();
+              toast('دخلت الحساب، بس مش مضاف كمشرف — سطر admins ناقص');
+            }
+          });
+      }).catch(function (e) {
+        toast('فشل الدخول: ' + ((e && e.message) ? e.message : 'تحقق من الإيميل وكلمة المرور'));
+      });
     });
 
     $('#adminOn').addEventListener('click', function () {
