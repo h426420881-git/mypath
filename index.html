@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=14">
+<link rel="stylesheet" href="styles.css?v=15">
 </head>
 <body>
 
@@ -304,6 +304,7 @@
         </div>
         <label class="f"><span>الوحدة (اختياري)</span><input id="libUnit" placeholder="مثال: الوحدة الأولى" maxlength="40"></label>
         <button class="btn primary" id="libUpload">ارفع</button>
+        <p class="small" id="libUpStatus" hidden></p>
       </div>
 
       <div class="card">
@@ -375,7 +376,7 @@
         <button class="btn danger" id="delAccBtn" style="margin-top:8px">حذف الحساب من هذا الجهاز</button>
       </div>
 
-      <p class="ver" id="appVer">الإصدار ١٤</p>
+      <p class="ver" id="appVer">الإصدار ١٥</p>
       <p class="credit">منصة My Path التعليمية — إعداد <b>م. مراد حسن</b></p>
     </section>
 
@@ -450,12 +451,12 @@
 
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script>window.__MP_BUILD = 14;</script>
-<script src="app.js?v=14"></script>
+<script>window.__MP_BUILD = 15;</script>
+<script src="app.js?v=15"></script>
 <script>
 /* لو النسخة القديمة من app.js لسا عالقة بالكاش، منعمل تحديث مرة وحدة */
 setTimeout(function () {
-  if (window.__MP_BUILD_OK === 14) return;
+  if (window.__MP_BUILD_OK === 15) return;
   try {
     if (sessionStorage.getItem('mp-fresh') === '1') return;
     sessionStorage.setItem('mp-fresh', '1');

@@ -125,7 +125,7 @@
   }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function todayKey(d) { d = d || new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
-  var BUILD = 14;
+  var BUILD = 15;
   var MAX_MB = 25;
   function arNum(n) { return String(n).replace(/\d/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; }); }
   function qWord(n) { return arNum(n) + ((n >= 3 && n <= 10) ? ' أسئلة' : ' سؤال'); }
@@ -744,6 +744,14 @@
     renderNotifState();
   }
 
+  function upStatus(msg, kind) {
+    var el = $('#libUpStatus');
+    if (!el) return;
+    el.hidden = !msg;
+    el.textContent = msg || '';
+    el.style.color = kind === false ? 'var(--danger)' : (kind === true ? 'var(--mint-2)' : 'var(--text-2)');
+  }
+
   /* ---------------- تنبيهات ---------------- */
   function notifOn() { return !!(S && S.notif && S.notif.on); }
   function notifyUser(title, body) {
@@ -1091,12 +1099,13 @@
       $('#libFileName').parentNode.classList.toggle('on', !!n);
     });
     $('#libUpload').addEventListener('click', function () {
+      upStatus('بدأ الرفع…');
       var files = $('#libFile').files;
-      if (!files || !files.length) return toast('اختار ملف أول');
+      if (!files || !files.length) { upStatus('اختار ملف أول', false); return toast('اختار ملف أول'); }
       var subject = $('#libSubject').value, kind = $('#libKind').value, unit = $('#libUnit').value.trim();
       var MAX = MAX_MB * 1024 * 1024;
       if (cloudOn()) {
-        if (!adminToken()) return toast('سجّل دخول المشرف من المزيد أول');
+        if (!adminToken()) { upStatus('سجّل دخول المشرف من المزيد أول', false); return toast('سجّل دخول المشرف من المزيد أول'); }
         var arr = Array.prototype.slice.call(files);
         var doneC = 0, okC = 0, failC = 0, lastErr = '';
         function stepC() {
@@ -1106,11 +1115,13 @@
             $('#libFile').value = ''; $('#libUnit').value = '';
             $('#libFileName').textContent = 'اختار ملفات للرفع';
             $('#libFileName').parentNode.classList.remove('on');
+            if (okC) upStatus('تم رفع ' + arNum(okC) + ' ملف للمكتبة ✓', true);
+            else upStatus('ما انرفع: ' + (lastErr || 'خطأ غير معروف'), false);
             toast(okC ? ('انرفع ' + arNum(okC) + ' ملف للمكتبة') : ('ما انرفع: ' + (lastErr || 'خطأ غير معروف')));
           });
         }
         arr.forEach(function (f) {
-          if (f.size > MAX) { failC++; stepC(); return; }
+          if (f.size > MAX) { failC++; lastErr = 'الملف أكبر من ' + MAX_MB + ' ميجا'; stepC(); return; }
           var cid = 'f' + Date.now() + Math.random().toString(36).slice(2, 8);
           var ext = (f.name.match(/\.[A-Za-z0-9]{1,8}$/) || [''])[0];
           var cpath = cid + ext;
@@ -1126,8 +1137,8 @@
                   size: f.size, storage_path: cpath, uploaded_by: S.nick
                 }, tk);
               });
-          }).then(function () { okC++; stepC(); })
-            .catch(function (e) { failC++; lastErr = (e && e.message) ? e.message : 'error'; stepC(); });
+          }).then(function () { okC++; upStatus('جاري الرفع… (' + arNum(okC + failC) + '/' + arNum(arr.length) + ')'); stepC(); })
+            .catch(function (e) { failC++; lastErr = (e && e.message) ? e.message : 'error'; upStatus('فشل الرفع: ' + lastErr, false); stepC(); });
         });
         return;
       }
@@ -1154,6 +1165,8 @@
         $('#libFile').value = ''; $('#libUnit').value = '';
         $('#libFileName').textContent = 'اختار ملفات للرفع';
         $('#libFileName').parentNode.classList.remove('on');
+        if (ok) upStatus('تم رفع ' + arNum(ok) + ' ملف (على هذا الجهاز)', true);
+        else upStatus('ما انرفع — جرّب ملف أصغر', false);
         if (ok && !big && !bad) toast('انرفع ' + arNum(ok) + ' ملف للمكتبة');
         else if (ok) toast('انرفع ' + arNum(ok) + ' ملف · ' + arNum(big + bad) + ' ما انرفعوا');
         else if (big) {
