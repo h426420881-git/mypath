@@ -33,6 +33,88 @@
   var LS_THEME = 'mypath:theme';
   var ADMIN_HASH = 'e8a01cef9556cd08df700b756d781672f9745de53f1f4a239188aa33363931ad';
 
+  /* ---------------- السحابة (Supabase) ---------------- */
+  var CLOUD = { url: 'https://fbcrrkrydkdvkucusqjx.supabase.co', anon: 'sb_publishable_x-_tm-jJOvsxFJRbR9rTwg_xXwCUxuY' };
+  var CLOUD_LIB = [];                  // ملفات المكتبة من السحابة
+  var CLOUD_Q = {};                    // بنك الأسئلة من السحابة
+  var ADMIN_SESS = load('mypath:admin-sess', null);
+
+  function cloudOn() { return !!(CLOUD.url && CLOUD.anon); }
+  function adminToken() { return (ADMIN_SESS && ADMIN_SESS.token) ? ADMIN_SESS.token : ''; }
+  function sbUrl(p) { return CLOUD.url.replace(/\/$/, '') + p; }
+  function sbHeaders(token, json) {
+    var h = { 'apikey': CLOUD.anon, 'Authorization': 'Bearer ' + (token || CLOUD.anon) };
+    if (json) h['Content-Type'] = 'application/json';
+    return h;
+  }
+  function sbGet(path) {
+    return fetch(sbUrl(path), { headers: sbHeaders() }).then(function (r) {
+      if (!r.ok) throw new Error('get ' + r.status);
+      return r.json();
+    });
+  }
+  function sbWrite(method, path, body, token) {
+    return fetch(sbUrl(path), {
+      method: method,
+      headers: sbHeaders(token || adminToken(), true),
+      body: body ? JSON.stringify(body) : undefined
+    }).then(function (r) {
+      if (!r.ok) return r.text().then(function (t) { throw new Error(method + ' ' + r.status + ' ' + t.slice(0, 120)); });
+      return r.text().then(function (t) { try { return t ? JSON.parse(t) : null; } catch (e) { return null; } });
+    });
+  }
+  function cloudRefresh() {
+    if (!ADMIN_SESS || !ADMIN_SESS.refresh) return Promise.reject(new Error('no-session'));
+    return fetch(sbUrl('/auth/v1/token?grant_type=refresh_token'), {
+      method: 'POST',
+      headers: { 'apikey': CLOUD.anon, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refresh_token: ADMIN_SESS.refresh })
+    }).then(function (r) { if (!r.ok) throw new Error('refresh'); return r.json(); })
+      .then(function (j) {
+        ADMIN_SESS = { token: j.access_token, refresh: j.refresh_token || ADMIN_SESS.refresh, exp: Date.now() + (j.expires_in || 3600) * 1000 };
+        store('mypath:admin-sess', ADMIN_SESS);
+        return ADMIN_SESS.token;
+      });
+  }
+  function cloudLogin(email, pass) {
+    return fetch(sbUrl('/auth/v1/token?grant_type=password'), {
+      method: 'POST',
+      headers: { 'apikey': CLOUD.anon, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: email, password: pass })
+    }).then(function (r) {
+      if (!r.ok) throw new Error('login');
+      return r.json();
+    }).then(function (j) {
+      ADMIN_SESS = { token: j.access_token, refresh: j.refresh_token, exp: Date.now() + (j.expires_in || 3600) * 1000 };
+      store('mypath:admin-sess', ADMIN_SESS);
+      return true;
+    });
+  }
+  function adminReady() {
+    if (!cloudOn()) return Promise.resolve(adminToken());
+    if (ADMIN_SESS && ADMIN_SESS.exp && ADMIN_SESS.exp - 60000 > Date.now()) return Promise.resolve(ADMIN_SESS.token);
+    return cloudRefresh();
+  }
+  function loadCloudLibrary() {
+    if (!cloudOn()) return Promise.resolve(false);
+    return sbGet('/rest/v1/library_files?select=id,name,subject,kind,unit,size,storage_path,created_at&visible=eq.true&order=created_at.desc')
+      .then(function (rows) { CLOUD_LIB = Array.isArray(rows) ? rows : []; return true; })
+      .catch(function () { return false; });
+  }
+  function loadCloudQuestions() {
+    if (!cloudOn()) return Promise.resolve(false);
+    return sbGet('/rest/v1/exam_questions?select=id,subject,unit,q,opts,a&active=eq.true')
+      .then(function (rows) {
+        var by = {};
+        (Array.isArray(rows) ? rows : []).forEach(function (q) {
+          (by[q.subject] = by[q.subject] || []).push({ id: q.id, q: q.q, opts: q.opts, a: q.a, unit: q.unit || '', remote: true });
+        });
+        CLOUD_Q = by;
+        return true;
+      }).catch(function () { return false; });
+  }
+  function cloudPublicUrl(path) { return sbUrl('/storage/v1/object/public/library/' + path.split('/').map(encodeURIComponent).join('/')); }
+
   /* ---------------- أدوات ---------------- */
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
@@ -43,7 +125,7 @@
   }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function todayKey(d) { d = d || new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
-  var BUILD = 11;
+  var BUILD = 12;
   var MAX_MB = 25;
   function arNum(n) { return String(n).replace(/\d/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; }); }
   function qWord(n) { return arNum(n) + ((n >= 3 && n <= 10) ? ' أسئلة' : ' سؤال'); }
@@ -370,9 +452,11 @@
 
   /* ---------------- امتحاناتي (الرئيسية) ---------------- */
   function renderHomeExams() {
-    var subs = [], total = 0;
-    Object.keys(S.qbank || {}).forEach(function (k) {
-      var n = (S.qbank[k] || []).length;
+    var subs = [], total = 0, keys = {};
+    Object.keys(S.qbank || {}).forEach(function (k) { keys[k] = 1; });
+    Object.keys(CLOUD_Q || {}).forEach(function (k) { keys[k] = 1; });
+    Object.keys(keys).forEach(function (k) {
+      var n = qbOf(k).length;
       if (n) { subs.push({ name: k, n: n }); total += n; }
     });
     if ($('#hxCount')) $('#hxCount').textContent = qWord(total);
@@ -553,13 +637,21 @@
       return '<button class="chip' + (k === libFilter ? ' on' : '') + '" data-libf="' + esc(k) + '">' + esc(k) + '</button>';
     }).join('');
     var q = (libQuery || '').trim().toLowerCase();
-    var list = (S.library || []).filter(function (f) {
+    function keep(f) {
       if (libFilter !== 'الكل' && f.subject !== libFilter) return false;
       if (!q) return true;
       var hay = ((f.name || '') + ' ' + (f.subject || '') + ' ' + (f.unit || '')).toLowerCase();
       return hay.indexOf(q) > -1;
+    }
+    var remoteRows = (CLOUD_LIB || []).filter(keep).map(function (f) {
+      return {
+        id: f.id, name: f.name, subject: f.subject, kind: f.kind, unit: f.unit || '',
+        size: f.size, remote: true, storage_path: f.storage_path,
+        date: String(f.created_at || '').slice(0, 10)
+      };
     });
-    $('#libCount').textContent = arNum((S.library || []).length) + ' ملف';
+    var list = remoteRows.concat((S.library || []).filter(keep));
+    $('#libCount').textContent = arNum(((S.library || []).length) + (CLOUD_LIB || []).length) + ' ملف';
     if (!list.length) {
       $('#libList').innerHTML = '<div class="empty">' + (q ? 'ما في نتائج لهالبحث.' : (isAdmin ? 'المكتبة فاضية. ارفع أول ملف.' : 'المكتبة فاضية لسا.')) + '</div>';
       return;
@@ -568,12 +660,16 @@
       return '<div class="lib-item"><span class="ic"><svg class="i"><use href="#i-' + (f.kind === 'امتحان' ? 'exam' : 'doc') + '"/></svg></span>' +
         '<div class="grow"><b>' + esc(f.name) + '</b><span class="small muted">' + esc(f.subject) +
         (f.unit ? ' · ' + esc(f.unit) : '') + ' · ' + esc(f.kind) + '</span></div>' +
-        ((f.hasFile || f.data) ?
-          ('<span class="lib-actions"><button class="link-b" data-open="' + esc(f.id) + '">فتح</button>' +
-            (isAdmin ? '<button class="link-b" data-dl="' + esc(f.id) + '">تنزيل</button>' +
-              '<button class="link-b del" data-del="' + esc(f.id) + '">حذف</button>' : '') + '</span>') :
-          (isAdmin ? '<span class="lib-actions"><button class="link-b del" data-del="' + esc(f.id) + '">حذف</button></span>' :
-            '<span class="small muted">—</span>')) +
+        (f.remote ?
+          ('<span class="lib-actions"><button class="link-b" data-openr="' + esc(f.storage_path) + '">فتح</button>' +
+            (isAdmin ? '<button class="link-b" data-dlr="' + esc(f.storage_path) + '">تنزيل</button>' +
+              '<button class="link-b del" data-delr="' + esc(f.id) + '" data-path="' + esc(f.storage_path) + '">حذف</button>' : '') + '</span>') :
+          ((f.hasFile || f.data) ?
+            ('<span class="lib-actions"><button class="link-b" data-open="' + esc(f.id) + '">فتح</button>' +
+              (isAdmin ? '<button class="link-b" data-dl="' + esc(f.id) + '">تنزيل</button>' +
+                '<button class="link-b del" data-del="' + esc(f.id) + '">حذف</button>' : '') + '</span>') :
+            (isAdmin ? '<span class="lib-actions"><button class="link-b del" data-del="' + esc(f.id) + '">حذف</button></span>' :
+              '<span class="small muted">—</span>'))) +
         '</div>';
     }).join('');
   }
@@ -587,7 +683,11 @@
     $('#stGoal').value = S.goal;
     $('#stTarget').value = S.target;
     $('#stAv').innerHTML = avHtml(S.avatar);
-    $('#adminState').textContent = S.admin ? 'مفعّلة' : 'مقفلة';
+    $('#adminState').textContent = S.admin ? (cloudOn() ? 'مسجّل' : 'مفعّلة') : 'مقفلة';
+    if ($('#cloudAdmin')) $('#cloudAdmin').hidden = !cloudOn();
+    if ($('#adminCode')) $('#adminCode').parentNode.hidden = cloudOn();
+    if ($('#adminOn')) $('#adminOn').hidden = cloudOn() || !!S.admin;
+    if ($('#adminOff')) $('#adminOff').hidden = !S.admin;
     $('#adminOff').hidden = !S.admin;
     $('#adminOn').hidden = !!S.admin;
   }
@@ -711,7 +811,19 @@
 
   /* ---------------- بنك الأسئلة والامتحانات ---------------- */
   var ex = { run: false, qs: [], picks: [], i: 0, left: 0, id: null, subject: '', total: 0 };
-  function qbOf(subject) { return ((S.qbank || {})[subject] || []); }
+  function qbOf(subject) {
+    var local = ((S.qbank || {})[subject] || []);
+    var remote = (CLOUD_Q[subject] || []);
+    if (!remote.length) return local;
+    var seen = {}, out = [];
+    remote.concat(local).forEach(function (q) {
+      var k = (q.q || '').trim();
+      if (!k || seen[k]) return;
+      seen[k] = 1;
+      out.push(q);
+    });
+    return out;
+  }
   function shuffle(a) {
     a = a.slice();
     for (var i = a.length - 1; i > 0; i--) {
@@ -725,7 +837,10 @@
     $('#exSubject').innerHTML = opts;
     $('#qbSubject').innerHTML = opts;
     var totalQ = 0;
-    Object.keys(S.qbank || {}).forEach(function (k) { totalQ += (S.qbank[k] || []).length; });
+    var subjKeys = {};
+    Object.keys(S.qbank || {}).forEach(function (k) { subjKeys[k] = 1; });
+    Object.keys(CLOUD_Q || {}).forEach(function (k) { subjKeys[k] = 1; });
+    Object.keys(subjKeys).forEach(function (k) { totalQ += qbOf(k).length; });
     $('#exBank').textContent = qWord(totalQ);
     var cur = qbOf($('#exSubject').value);
     $('#exNote').textContent = cur.length
@@ -808,6 +923,12 @@
     S.attempts = S.attempts || [];
     S.attempts.push({ id: 'a' + Date.now(), subject: ex.subject, date: todayKey(), score: score, total: ex.qs.length, pct: pct });
     saveUser();
+    if (cloudOn()) {
+      sbWrite('POST', '/rest/v1/rpc/attempt_add', {
+        p_student: S.name || S.nick, p_subject: ex.subject,
+        p_score: score, p_total: ex.qs.length, p_pct: pct
+      }, CLOUD.anon).catch(function () {});
+    }
     $('#exRun').hidden = true;
     if ($('#exSetup')) $('#exSetup').hidden = false;
     var r = $('#exResult');
@@ -974,6 +1095,41 @@
       if (!files || !files.length) return toast('اختار ملف أول');
       var subject = $('#libSubject').value, kind = $('#libKind').value, unit = $('#libUnit').value.trim();
       var MAX = MAX_MB * 1024 * 1024;
+      if (cloudOn()) {
+        if (!adminToken()) return toast('سجّل دخول المشرف أول');
+        var arr = Array.prototype.slice.call(files);
+        var doneC = 0, okC = 0, failC = 0;
+        function stepC() {
+          if (++doneC < arr.length) return;
+          loadCloudLibrary().then(function () {
+            renderLibrary();
+            $('#libFile').value = ''; $('#libUnit').value = '';
+            $('#libFileName').textContent = 'اختار ملفات للرفع';
+            $('#libFileName').parentNode.classList.remove('on');
+            toast(okC ? ('انرفع ' + arNum(okC) + ' ملف للمكتبة') : 'ما قدرنا نرفع الملف — جرّب مرة تانية');
+          });
+        }
+        arr.forEach(function (f) {
+          if (f.size > MAX) { failC++; stepC(); return; }
+          var cid = 'f' + Date.now() + Math.random().toString(36).slice(2, 8);
+          var cpath = cid + '-' + f.name.replace(/[^\w.\-]+/g, '_');
+          adminReady().then(function (tk) {
+            return fetch(sbUrl('/storage/v1/object/library/' + encodeURIComponent(cpath)), {
+              method: 'POST',
+              headers: { 'apikey': CLOUD.anon, 'Authorization': 'Bearer ' + tk, 'Content-Type': f.type || 'application/octet-stream', 'x-upsert': 'true' },
+              body: f
+            }).then(function (r) { if (!r.ok) throw new Error('upload ' + r.status); })
+              .then(function () {
+                return sbWrite('POST', '/rest/v1/library_files', {
+                  name: f.name, subject: subject, kind: kind, unit: unit,
+                  size: f.size, storage_path: cpath, uploaded_by: S.nick
+                }, tk);
+              });
+          }).then(function () { okC++; stepC(); })
+            .catch(function () { failC++; stepC(); });
+        });
+        return;
+      }
       var left = files.length, ok = 0, big = 0, bad = 0, bigFile = null;
       Array.prototype.forEach.call(files, function (f) {
         var rec = {
@@ -1028,6 +1184,18 @@
           if (c && c.outcome === 'accepted') toast('تمام — بتلاقي أيقونة المنصة على شاشتك');
         });
       }
+    });
+
+    if ($('#adminLogin')) $('#adminLogin').addEventListener('click', function () {
+      var em = ($('#adminEmail').value || '').trim(), pw = $('#adminPass').value;
+      if (!em || !pw) return toast('اكتب الإيميل وكلمة المرور');
+      cloudLogin(em, pw).then(function () {
+        S.admin = true; saveUser(); hydrateSettings();
+        $('#adminPass').value = '';
+        toast('تم دخول المشرف');
+        loadCloudLibrary().then(renderLibrary);
+        loadCloudQuestions().then(function () { renderExams(); renderHomeExams(); });
+      }).catch(function () { toast('الإيميل أو كلمة المرور غلط'); });
     });
 
     $('#adminOn').addEventListener('click', function () {
@@ -1144,6 +1312,37 @@
     // أزرار القوائم الجديدة
     document.addEventListener('click', function (ev) {
       var t;
+      if ((t = ev.target.closest('[data-openr]'))) {
+        ev.preventDefault();
+        var ru = cloudPublicUrl(t.dataset.openr);
+        var rw = window.open(ru, '_blank');
+        if (!rw) location.href = ru;
+        return;
+      }
+      if ((t = ev.target.closest('[data-dlr]'))) {
+        ev.preventDefault();
+        var du = cloudPublicUrl(t.dataset.dlr);
+        var da = document.createElement('a');
+        da.href = du; da.download = ''; da.target = '_blank';
+        document.body.appendChild(da); da.click(); da.remove();
+        return;
+      }
+      if ((t = ev.target.closest('[data-delr]'))) {
+        var rid = t.dataset.delr, rpath = t.dataset.path;
+        showModal('حذف الملف', 'رح ينحذف الملف من مكتبة كل الطلاب.', 'احذف', function () {
+          closeModal();
+          adminReady().then(function (tk) {
+            return sbWrite('DELETE', '/rest/v1/library_files?id=eq.' + encodeURIComponent(rid), null, tk)
+              .then(function () {
+                return fetch(sbUrl('/storage/v1/object/library/' + encodeURIComponent(rpath)), { method: 'DELETE', headers: sbHeaders(tk) }).catch(function () {});
+              });
+          }).then(function () {
+            loadCloudLibrary().then(renderLibrary);
+            toast('انحذف الملف');
+          }).catch(function () { toast('ما قدرنا نحذف — تأكد إنك مسجّل مشرف'); });
+        });
+        return;
+      }
       if ((t = ev.target.closest('[data-del]'))) {
         var fid = t.dataset.del;
         showModal('حذف الملف', 'رح ينحذف الملف من المكتبة نهائيًا.', 'احذف', function () {
@@ -1154,11 +1353,22 @@
         return;
       }
       if ((t = ev.target.closest('[data-delq]'))) {
-        var qid = t.dataset.delq;
+        var qid = t.dataset.delq, wasLocal = false;
         Object.keys(S.qbank || {}).forEach(function (k) {
+          var before = (S.qbank[k] || []).length;
           S.qbank[k] = (S.qbank[k] || []).filter(function (q) { return q.id !== qid; });
+          if ((S.qbank[k] || []).length !== before) wasLocal = true;
         });
-        saveUser(); renderExams(); return;
+        saveUser();
+        if (!wasLocal && cloudOn()) {
+          adminReady().then(function (tk) {
+            return sbWrite('DELETE', '/rest/v1/exam_questions?id=eq.' + encodeURIComponent(qid), null, tk);
+          }).then(function () { return loadCloudQuestions(); })
+            .then(function () { renderExams(); renderHomeExams(); })
+            .catch(function () { toast('ما قدرنا نحذف السؤال'); });
+          return;
+        }
+        renderExams(); renderHomeExams(); return;
       }
       if ((t = ev.target.closest('[data-exstart]'))) {
         var subj = t.dataset.exstart;
@@ -1209,6 +1419,12 @@
     $('#avRow').innerHTML = avHtml(AVATARS[0]);
     $('#aBranch').innerHTML = Object.keys(BRANCHES).map(function (b) { return '<option>' + b + '</option>'; }).join('');
     bind();
+    if (cloudOn()) {
+      setTimeout(function () {
+        loadCloudLibrary().then(function (ok) { if (ok && S && view === 'library') renderLibrary(); });
+        loadCloudQuestions().then(function (ok) { if (ok && S) { renderHomeExams(); if (view === 'exams') renderExams(); } });
+      }, 700);
+    }
     setInterval(checkSchedule, 20000);
     setTimeout(checkSchedule, 4000);
     applyTheme();
