@@ -125,7 +125,7 @@
   }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function todayKey(d) { d = d || new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
-  var BUILD = 12;
+  var BUILD = 13;
   var MAX_MB = 25;
   function arNum(n) { return String(n).replace(/\d/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; }); }
   function qWord(n) { return arNum(n) + ((n >= 3 && n <= 10) ? ' أسئلة' : ' سؤال'); }
@@ -1289,6 +1289,26 @@
       var arr;
       try { arr = JSON.parse(raw); } catch (e) { return toast('الصيغة غلط — لازم تكون JSON'); }
       if (!Array.isArray(arr)) arr = [arr];
+      if (cloudOn() && adminToken()) {
+        var items = [];
+        arr.forEach(function (q) {
+          if (!q || !q.q || !Array.isArray(q.opts) || q.opts.length < 2) return;
+          var k2 = Number(q.a);
+          if (isNaN(k2) || k2 < 0 || k2 >= q.opts.length) return;
+          items.push({ subject: sub, unit: q.unit ? String(q.unit) : '', q: String(q.q), opts: q.opts.map(String), a: k2 });
+        });
+        if (!items.length) return toast('ما في أسئلة صالحة بالصيغة');
+        adminReady().then(function (tk) {
+          return sbWrite('POST', '/rest/v1/exam_questions', items, tk);
+        }).then(function () {
+          return loadCloudQuestions();
+        }).then(function () {
+          $('#qbJson').value = '';
+          renderExams(); renderHomeExams();
+          toast('انضاف ' + arNum(items.length) + ' سؤال لبنك الأسئلة');
+        }).catch(function () { toast('ما انضافت الأسئلة — تأكد إنك مسجّل مشرف'); });
+        return;
+      }
       var ok = 0;
       arr.forEach(function (q) {
         if (!q || !q.q || !Array.isArray(q.opts) || q.opts.length < 2) return;
