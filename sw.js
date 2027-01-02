@@ -1,5 +1,5 @@
-const V = 'mypath-v28';
-const CORE = ['./', 'index.html', 'styles.css?v=28', 'app.js?v=28', 'manifest.webmanifest', 'icons/logo.svg', 'icons/logo-mark.svg', 'icons/icon-192.png'];
+const V = 'mypath-v29';
+const CORE = ['./', 'index.html', 'styles.css?v=29', 'app.js?v=29', 'manifest.webmanifest', 'icons/logo.svg', 'icons/logo-mark.svg', 'icons/icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 // شبكة أولاً: عشان أي تحديث يوصل للجهاز فوراً، والكاش بس لما ما في إنترنت
