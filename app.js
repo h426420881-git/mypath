@@ -23,6 +23,78 @@
   var LS_DATA = 'mypath:data:';
   var LS_THEME = 'mypath:theme';
   var ADMIN_HASH = 'e8a01cef9556cd08df700b756d781672f9745de53f1f4a239188aa33363931ad';
+  /* روابط المكتبة (كراسة الكامل) — تُستورد بضغطة وحدة */
+  var LIB_LINKS = [["كراسة الكامل — الوحدة الأولى (مع الحل)","الرياضيات","كراسة أ. سائد الحلاق","الوحدة الأولى","https://drive.google.com/drive/folders/1jrQ61CyI-p_GQcB-CqukK1XZdjQYcofe"],
+    ["كراسة الكامل — الوحدة الثانية (مع الحلول)","الرياضيات","كراسة أ. سائد الحلاق","الوحدة الثانية","https://drive.google.com/drive/folders/1k3L8AglUuUG2OHcM1JdFND3advDmL7DR"],
+    ["كراسة الكامل — الوحدة الثالثة (مع الحلول)","الرياضيات","كراسة أ. سائد الحلاق","الوحدة الثالثة","https://drive.google.com/drive/folders/1oL1fguubir63tdmexLRwP68lk7bHiaf4"],
+    ["كراسة الكامل — الوحدة الرابعة (مع الحل)","الرياضيات","كراسة أ. سائد الحلاق","الوحدة الرابعة","https://drive.google.com/drive/folders/1z1vqRoqfa4YjPj62ObwoZ-wqVK2jm6hN"],
+    ["كراسة الكامل — الوحدة الخامسة (مع الحل)","الرياضيات","كراسة أ. سائد الحلاق","الوحدة الخامسة","https://drive.google.com/drive/folders/16SWDB2CLAS6CZvFd25JbHfBkP7hMU1Ak"]];
+
+  /* امتحانات الروابط — تُستورد بضغطة وحدة من كرت المشرف */
+  var EXAM_LINKS = [["الفيزياء","اختبار الزخم / الدفع ١","الزخم والدفع","https://forms.gle/aaHKzPrAyxfmMvXJA",""],
+    ["الفيزياء","اختبار الزخم / الدفع ٢","الزخم والدفع","https://forms.gle/28cjwTcm2MeyHzHV7",""],
+    ["الفيزياء","اختبار الزخم / الدفع ٣","الزخم والدفع","https://forms.gle/vp5FZBWDpf1yet66A",""],
+    ["الفيزياء","اختبار التصادمات ١","التصادمات","https://forms.gle/neaYK7txczCGXLPP9",""],
+    ["الفيزياء","اختبار التصادمات ٢","التصادمات","https://forms.gle/h4fdBYRSqgQBogar8",""],
+    ["الفيزياء","اختبار الزخم / التصادمات ١","الزخم والتصادمات","https://forms.gle/pDB87Epr8jnyqJxA7",""],
+    ["الفيزياء","اختبار الزخم / التصادمات ٢","الزخم والتصادمات","https://forms.gle/eBwXbaKUcJEhHsUX6",""],
+    ["الفيزياء","اختبار الزخم / التصادمات ٣","الزخم والتصادمات","https://forms.gle/rzTc2Z3TmmNqDotV9",""],
+    ["الفيزياء","اختبار التيار الكهربائي والمقاومة","التيار الكهربائي والمقاومة","https://forms.gle/Dmmn7bM1YmTNrciS6",""],
+    ["الفيزياء","اختبار نظرية ميكانيكا الكم (٧٠ سؤال)","نظرية ميكانيكا الكم","https://forms.gle/QobMhAvENTWQHhWG8",""],
+    ["التربية الإسلامية","اختبار الدرس ١","منهج التعامل مع القرآن الكريم والسنة","https://forms.gle/ExhxTnfyfNWXTXo68","إعداد د. محمد محارب"],
+    ["التربية الإسلامية","اختبار الدرس ٢","منهج القرآن في التربية - سورة البقرة (151-157)","https://forms.gle/J1eFbacwRCAZRihH6","إعداد د. محمد محارب"],
+    ["التربية الإسلامية","اختبار الدرس ٣","التحاكم لشرع الله - سورة المائدة (48-50)","https://forms.gle/DWQudG1UqzvN88Xt6","إعداد د. محمد محارب"],
+    ["التربية الإسلامية","اختبار الدرس ٤","الاعتصام بالله - سورة آل عمران (100-105)","https://forms.gle/zrqeC7z9GsoT7M1E7","إعداد د. محمد محارب"],
+    ["التربية الإسلامية","اختبار الدرس ٥","سنن الله في المجتمعات","https://forms.gle/upF5oq4koWYEHQ8x9","إعداد د. محمد محارب"],
+    ["التربية الإسلامية","اختبار الدرس ٦","سورة إبراهيم (1-12) تلاوة وتجويد","https://forms.gle/hHsmPG2dWsX4qGmc7","إعداد د. محمد محارب"],
+    ["التربية الإسلامية","اختبار الدرس ٧","سورة إبراهيم (13-34) تلاوة وتجويد","https://forms.gle/4J3q7WJd3RE5cjcD6","إعداد د. محمد محارب"],
+    ["التربية الإسلامية","اختبار الدرس ٨","سورة إبراهيم (35-52) تلاوة وتجويد","https://forms.gle/YPPYV25Fq7AgHcwB8","إعداد د. محمد محارب"],
+    ["التربية الإسلامية","اختبار الدرس ٩","أثر الإيمان في المجتمع البشري","https://forms.gle/vzcTNShgBehYNLCi9","إعداد د. محمد محارب"],
+    ["التربية الإسلامية","اختبار الدرس ١٠","الشرك بالله ظاهر وخفي","https://forms.gle/gSA2wzG4kjLds5fm7","إعداد د. محمد محارب"],
+    ["التربية الإسلامية","اختبار الدرس ١١","الأعمال التي لا ينقطع ثوابها","https://forms.gle/7wkSem2CwAVXDFkE7","إعداد د. محمد محارب"],
+    ["التربية الإسلامية","اختبار الدرس ١٢","موقف الإسلام من البدع","https://forms.gle/TCv5rwmoiqKZKp3p6","إعداد د. محمد محارب"],
+    ["التربية الإسلامية","اختبار الدرس ١٣","القائد الفاتح صلاح الدين الأيوبي","https://forms.gle/yGVWHbAZnszhFTSH9","إعداد د. محمد محارب"],
+    ["التربية الإسلامية","اختبار الدرس ١٤","من أعلام المسلمين: العز بن عبد السلام","https://forms.gle/qvpieFkby5RQ79RL8","إعداد د. محمد محارب"],
+    ["التربية الإسلامية","اختبار الدرس ١٥","فقه الدعوة والجهاد","https://forms.gle/G9mdX7MrMhdsM2Wj7","إعداد د. محمد محارب"],
+    ["التربية الإسلامية","اختبار الدرس ١٦","الأيمان والنذور","https://forms.gle/syDkk2CznWgaWZfK8","إعداد د. محمد محارب"],
+    ["التربية الإسلامية","اختبار الدرس ١٧","الربا","https://forms.gle/9JHhbWisQAPAqpL56","إعداد د. محمد محارب"],
+    ["التربية الإسلامية","اختبار الدرس ١٨","قضايا معاصرة (٢) تنظيم النسل","https://forms.gle/6bdunfmBV76fPcXQ9","إعداد د. محمد محارب"],
+    ["العلوم الحياتية","اختبار البناء الضوئي والتنفس الخلوي","البناء الضوئي والتنفس الخلوي","https://forms.gle/Xnu1dRw7zZas8iqY6",""],
+    ["العلوم الحياتية","اختبار من الجين للبروتين ١","من الجين للبروتين ١","https://docs.google.com/forms/d/e/1FAIpQLSehplgj75n2AgK5TdJPx4tsNiaHj0WiGH9EerZ4lYF2DhGxUg/viewform",""],
+    ["العلوم الحياتية","اختبار من الجين للبروتين ٢","من الجين للبروتين ٢","https://docs.google.com/forms/d/e/1FAIpQLScDNaAr3ixbiIdtcaS3mDg7Ya54Sap6oLJn3vlRRQZsZ5D3vg/viewform",""],
+    ["العلوم الحياتية","اختبار الوراثة ١ (Quizizz)","الوراثة ١","https://quizizz.com/join/quiz/604b240380b7ea001b6d7b5e/start?studentShare=true",""],
+    ["العلوم الحياتية","اختبار الوراثة ٢","الوراثة ٢","https://docs.google.com/forms/d/e/1FAIpQLSfd3YR_nEdf5CyWlpEY7RXnM3PR7Gm-MMNI2GRZPwNV99fdLg/viewform",""],
+    ["العلوم الحياتية","اختبار الجهاز الهيكلي","الجهاز الهيكلي","https://forms.gle/hvnEBMBZ2RLA3yJJA",""],
+    ["العلوم الحياتية","اختبار جهاز الدوران","جهاز الدوران","https://forms.gle/JfE6wAQ8V836ycEz6",""],
+    ["العلوم الحياتية","اختبار الجهاز المناعي","الجهاز المناعي","https://forms.gle/X1rko4prxsrjd29u9",""],
+    ["العلوم الحياتية","اختبار البكتيريا والفيروسات","البكتيريا والفيروسات","https://docs.google.com/forms/d/e/1FAIpQLSdARvWCahTANQp-X_dhvok07MEXUSPPfYuiGphw3M-OtD5Hyg/viewform",""],
+    ["العلوم الحياتية","تجريبي مديرية رفح","نماذج تجريبية شاملة","https://forms.gle/Mdc93UE1ezQNsTS7A",""],
+    ["العلوم الحياتية","امتحان ٢٠٠٧","نماذج تجريبية شاملة","https://gemini.google.com/share/9ef645162a46",""],
+    ["العلوم الحياتية","امتحان ٢٠٠٦","نماذج تجريبية شاملة","https://docs.google.com/forms/d/e/1FAIpQLScxLaiEhcrHjOOOtE-tOJj-7SK5bxp9CyjFvdZ4fh27OWgSmQ/viewform",""],
+    ["الرياضيات","امتحان المتألق: متوسط التغير","الوحدة الأولى - متوسط التغير","https://t.me/The_Brilliant_M_P_Tawjihi/245","امتحان المتألق"],
+    ["الرياضيات","امتحان المتألق: قواعد الاشتقاق","الوحدة الأولى - قواعد الاشتقاق","https://t.me/The_Brilliant_M_P_Tawjihi/258","امتحان المتألق"],
+    ["الرياضيات","امتحان المتألق: الدرس الثالث والرابع","الوحدة الأولى - الدرس الثالث والرابع","https://t.me/The_Brilliant_M_P_Tawjihi/543","امتحان المتألق"],
+    ["الرياضيات","امتحان المتألق: التطبيقات الهندسية","الوحدة الأولى - التطبيقات الهندسية","https://t.me/The_Brilliant_M_P_Tawjihi/599","امتحان المتألق"],
+    ["الرياضيات","امتحان المتألق: التطبيقات الفيزيائية","الوحدة الأولى - التطبيقات الفيزيائية","https://t.me/The_Brilliant_M_P_Tawjihi/616","امتحان المتألق"],
+    ["الرياضيات","امتحان المتألق: قاعدة السلسلة والاشتقاق الضمني","الوحدة الأولى - قاعدة السلسلة والاشتقاق الضمني","https://t.me/The_Brilliant_M_P_Tawjihi/668","امتحان المتألق"],
+    ["الرياضيات","امتحان المتألق: النقط الحرجة والاقترانات المتزايدة والمتناقصة","الوحدة الثانية - النقط الحرجة والاقترانات","https://t.me/The_Brilliant_M_P_Tawjihi/787","امتحان المتألق"],
+    ["الرياضيات","امتحان المتألق: الوحدة الثانية","الوحدة الثانية","https://t.me/The_Brilliant_M_P_Tawjihi/1133","امتحان المتألق"],
+    ["الرياضيات","امتحان المتألق: المصفوفات","الوحدة الثالثة - المصفوفات","https://t.me/The_Brilliant_M_P_Tawjihi/932","امتحان المتألق"],
+    ["الرياضيات","امتحان المتألق: التكامل غير المحدود وتطبيقاته","الوحدة الرابعة - التكامل غير المحدود","https://t.me/The_Brilliant_M_P_Tawjihi/1204","امتحان المتألق"],
+    ["الرياضيات","امتحان المتألق: التكامل المحدود وتطبيقاته","الوحدة الخامسة - التكامل المحدود","https://t.me/The_Brilliant_M_P_Tawjihi/1325","امتحان المتألق"],
+    ["اللغة العربية","اختبار الممنوع من الصرف","الممنوع من الصرف ١ و٢","https://docs.google.com/forms/d/e/1FAIpQLSfLmhp1FekLHSGYNAH8tEsf5wDXR3TT8mN51D3Z_cIGVk_FoA/viewform",""],
+    ["اللغة العربية","اختبار اشتدي أزمة تنفرجي","اشتدي أزمة تنفرجي","https://docs.google.com/forms/d/e/1FAIpQLSf3vCsqcXuFOT91C2x2AtO-Bns9vfOrtKHDKl5ZKhMxHuiAMA/viewform",""],
+    ["اللغة العربية","اختبار غروب الأندلس","غروب الأندلس","https://forms.gle/x7m4RDdEuaakuYRa9",""],
+    ["اللغة العربية","اختبار رسالة إلى صديق قديم","رسالة إلى صديق قديم","https://forms.gle/BHRUWZ2h5aagJVG3A",""],
+    ["اللغة العربية","اختبار تجريبي الأدب والبلاغة","الأدب والبلاغة","https://forms.office.com/r/JmfuwiVM0V",""],
+    ["اللغة العربية","اختبار تجريبي أدب وبلاغة - فصل أول","الأدب والبلاغة","https://docs.google.com/forms/d/1WRctERVFwTaGQOvGQpkzSZu_epIXoAjpeY4YmmLH3tk/edit",""],
+    ["اللغة العربية","اختبار عربي لكل الكتاب","مراجعة شاملة","https://docs.google.com/forms/d/e/1FAIpQLSfRq5qeoeNNI8zq_HODvdf_pAqyIYOfBm0CGXLb3BYLJAyEIw/viewform",""],
+    ["اللغة العربية","اختبار عربي إلكتروني - اختر","اختيار من متعدد","https://docs.google.com/forms/d/e/1FAIpQLSdFmNEUvAHu_6Ahzegue7OvDY_me3v2Z4UEsv9CMG-H5xhnTg/viewform",""],
+    ["اللغة العربية","اختبار تجريبي أدب وبلاغة (Office)","الأدب والبلاغة","https://forms.office.com/pages/responsepage.aspx?id=_x-4l1D9LkqZXj7K8jPOSG4aKqAkyrVKlNCgYKcCI8tURUk5M0NHUzlVS0xOMk1IWlU2WjFaTTZYSC4u&route=shorturl",""],
+    ["الكيمياء","أسئلة متنوعة على أعداد الكم","أعداد الكم","https://forms.gle/vUWg8N8J2LcenJsCA",""],
+    ["الكيمياء","اختبار عدد الكم المغزلي","عدد الكم المغزلي","https://forms.gle/1MVUAhc6v2Q4yNtv5",""],
+    ["الكيمياء","اختبار قواعد التركيب الإلكتروني","قواعد التركيب الإلكتروني","https://forms.gle/N8cLc9jEzdXDzSyJ7",""],
+    ["الكيمياء","اختبار شامل على الوحدة الأولى","الوحدة الأولى","https://forms.gle/EWZ5B5j6mb5qhExo6",""]];
 
   /* ---------------- السحابة (Supabase) ---------------- */
   var CLOUD = { url: 'https://fbcrrkrydkdvkucusqjx.supabase.co', anon: 'sb_publishable_x-_tm-jJOvsxFJRbR9rTwg_xXwCUxuY' };
@@ -91,7 +163,7 @@
   }
   function loadCloudLibrary() {
     if (!cloudOn()) return Promise.resolve(false);
-    return sbGet('/rest/v1/library_files?select=id,name,subject,kind,unit,size,storage_path,created_at&visible=eq.true&order=created_at.desc')
+    return sbGet('/rest/v1/library_files?select=id,name,subject,kind,unit,size,storage_path,url,created_at&visible=eq.true&order=created_at.desc')
       .then(function (rows) { CLOUD_LIB = Array.isArray(rows) ? rows : []; return true; })
       .catch(function () { return false; });
   }
@@ -107,6 +179,71 @@
         CLOUD_Q = by;
         return true;
       }).catch(function () { return false; });
+  }
+  function importExamLinks() {
+    var st = $('#impStatus'), btn = $('#impExams');
+    function say(t, bad) {
+      if (!st) return;
+      st.hidden = false;
+      st.textContent = t;
+      st.className = 'small ' + (bad ? 'imp-bad' : 'muted');
+    }
+    if (!cloudOn()) { say('الاستيراد بيحتاج الاتصال بالسحابة', true); return; }
+    if (!adminToken()) { say('سجّل دخول المشرف أول', true); return; }
+    if (btn) btn.disabled = true;
+    say('جاري الاستيراد…');
+    adminReady().then(function (tk) {
+      var rows = EXAM_LINKS.map(function (r) {
+        return { subject: r[0], title: r[1], lesson: r[2], url: r[3], source: r[4], active: true };
+      });
+      return sbWrite('POST', '/rest/v1/exams?on_conflict=url', rows, tk, 'resolution=ignore-duplicates,return=minimal');
+    }).then(function () {
+      return loadCloudExams();
+    }).then(function () {
+      var ext = (CLOUD_EXAMS || []).filter(function (e) { return !!e.url; }).length;
+      say('تم ✓ صار عندك ' + arNum(ext) + ' امتحان روابط. تقدر تضغط مرة ثانية وما بيتكرروا.', false);
+      renderExams();
+      renderHomeExams();
+    }).catch(function (err) {
+      var m = String((err && err.message) || '');
+      if (/url|source|constraint|column|on_conflict|400/i.test(m)) {
+        say('لازم تشغّل سطر SQL الصغير أول (عمودي url و source والفهرس)، بعدها اضغط مرة ثانية.', true);
+      } else {
+        say('ما زبط الاستيراد. جرّب مرة ثانية بعد شوي.', true);
+      }
+    }).then(function () { if (btn) btn.disabled = false; });
+  }
+  function importLibLinks() {
+    var st = $('#impStatus'), btn = $('#impLib');
+    function say(t, bad) {
+      if (!st) return;
+      st.hidden = false;
+      st.textContent = t;
+      st.className = 'small ' + (bad ? 'imp-bad' : 'muted');
+    }
+    if (!cloudOn()) { say('الاستيراد بيحتاج الاتصال بالسحابة', true); return; }
+    if (!adminToken()) { say('سجّل دخول المشرف أول', true); return; }
+    if (btn) btn.disabled = true;
+    say('جاري استيراد روابط الكراسة…');
+    adminReady().then(function (tk) {
+      var rows = LIB_LINKS.map(function (r) {
+        return { name: r[0], subject: r[1], kind: r[2], unit: r[3], url: r[4], size: 0, storage_path: '', uploaded_by: 'المشرف' };
+      });
+      return sbWrite('POST', '/rest/v1/library_files?on_conflict=url', rows, tk, 'resolution=ignore-duplicates,return=minimal');
+    }).then(function () {
+      return loadCloudLibrary();
+    }).then(function () {
+      var n = (CLOUD_LIB || []).filter(function (f) { return !!f.url; }).length;
+      say('تم ✓ صار في المكتبة ' + arNum(n) + ' رابط كراسة. تقدر تضغط مرة ثانية وما بيتكرروا.', false);
+      renderLibrary();
+    }).catch(function (err) {
+      var m = String((err && err.message) || '');
+      if (/url|constraint|column|on_conflict|400/i.test(m)) {
+        say('لازم تشغّل سطر SQL الصغير أول (عمود url للامتحانات والمكتبة)، بعدها اضغط مرة ثانية.', true);
+      } else {
+        say('ما زبط الاستيراد. جرّب مرة ثانية بعد شوي.', true);
+      }
+    }).then(function () { if (btn) btn.disabled = false; });
   }
   function loadCloudExams() {
     if (!cloudOn()) return Promise.resolve(false);
@@ -126,7 +263,7 @@
   }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function todayKey(d) { d = d || new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
-  var BUILD = 17;
+  var BUILD = 19;
   var MAX_MB = 25;
   function arNum(n) { return String(n).replace(/\d/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; }); }
   function qWord(n) { return arNum(n) + ((n >= 3 && n <= 10) ? ' أسئلة' : ' سؤال'); }
@@ -646,7 +783,7 @@
     var remoteRows = (CLOUD_LIB || []).filter(keep).map(function (f) {
       return {
         id: f.id, name: f.name, subject: f.subject, kind: f.kind, unit: f.unit || '',
-        size: f.size, remote: true, storage_path: f.storage_path,
+        size: f.size, remote: true, storage_path: f.storage_path, url: f.url || '',
         date: String(f.created_at || '').slice(0, 10)
       };
     });
@@ -661,9 +798,11 @@
         '<div class="grow"><b>' + esc(f.name) + '</b><span class="small muted">' + esc(f.subject) +
         (f.unit ? ' · ' + esc(f.unit) : '') + ' · ' + esc(f.kind) + '</span></div>' +
         (f.remote ?
+          (f.url ?
+            ('<span class="lib-actions"><button class="link-b" data-liburl="' + esc(f.url) + '">افتح</button></span>') :
           ('<span class="lib-actions"><button class="link-b" data-openr="' + esc(f.storage_path) + '">فتح</button>' +
             (isAdmin ? '<button class="link-b" data-dlr="' + esc(f.storage_path) + '">تنزيل</button>' +
-              '<button class="link-b del" data-delr="' + esc(f.id) + '" data-path="' + esc(f.storage_path) + '">حذف</button>' : '') + '</span>') :
+              '<button class="link-b del" data-delr="' + esc(f.id) + '" data-path="' + esc(f.storage_path) + '">حذف</button>' : '') + '</span>')) :
           ((f.hasFile || f.data) ?
             ('<span class="lib-actions"><button class="link-b" data-open="' + esc(f.id) + '">فتح</button>' +
               (isAdmin ? '<button class="link-b" data-dl="' + esc(f.id) + '">تنزيل</button>' +
@@ -688,6 +827,7 @@
     if ($('#adminCode')) $('#adminCode').parentNode.hidden = cloudOn();
     if ($('#adminOn')) $('#adminOn').hidden = cloudOn() || !!S.admin;
     if ($('#adminOff')) $('#adminOff').hidden = !S.admin;
+    if ($('#impBox')) $('#impBox').hidden = !(cloudOn() && !!adminToken() && !!S.admin);
     $('#adminOff').hidden = !S.admin;
     $('#adminOn').hidden = !!S.admin;
   }
@@ -1220,6 +1360,8 @@
       });
     });
 
+    if ($('#impExams')) $('#impExams').addEventListener('click', importExamLinks);
+    if ($('#impLib')) $('#impLib').addEventListener('click', importLibLinks);
     $('#adminOn').addEventListener('click', function () {
       var code = ($('#adminCode').value || '').trim().toUpperCase();
       if (!code) return toast('حط رمز المشرف');
@@ -1346,6 +1488,12 @@
     // أزرار القوائم الجديدة
     document.addEventListener('click', function (ev) {
       var t;
+      if ((t = ev.target.closest('[data-liburl]'))) {
+        ev.preventDefault();
+        var llu = t.dataset.liburl;
+        if (llu) { var llw = window.open(llu, '_blank'); if (!llw) location.href = llu; }
+        return;
+      }
       if ((t = ev.target.closest('[data-openr]'))) {
         ev.preventDefault();
         var ru = cloudPublicUrl(t.dataset.openr);

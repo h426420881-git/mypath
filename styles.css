@@ -240,3 +240,5 @@ html[data-theme="dark"] .ring{color:#fff}
 #pane-report .cd-num,#exResult .cd-num{display:flex;align-items:baseline;gap:6px;margin:10px 0 2px}
 #pane-report .cd-num b,#exResult .cd-num b{font-size:2.4rem;line-height:1;color:var(--mint)}
 #pane-report .cd-num span,#exResult .cd-num span{color:var(--text-2);font-weight:700}
+
+.imp-bad { color: #b3261e; }
