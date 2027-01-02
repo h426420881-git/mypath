@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=10">
+<link rel="stylesheet" href="styles.css?v=11">
 </head>
 <body>
 
@@ -146,6 +146,13 @@
       </div>
 
 
+      <div class="card stack" id="homeExams">
+        <div class="row between"><b>امتحاناتي</b><span class="pill" id="hxCount">٠ سؤال</span></div>
+        <p class="small muted">اختار مادة وابدأ امتحان: تصحيح تلقائي، وبتطلع علامتك وأخطاؤك بعد التسليم.</p>
+        <div id="hxList" class="stack tight"></div>
+        <button class="btn ghost" id="hxAll">كل الامتحانات وبنك الأسئلة</button>
+      </div>
+
       <div class="card">
         <div class="row between"><b>سلسلة المذاكرة</b><span class="pill" id="streakPill">0 يوم</span></div>
         <p class="small muted">ذاكر ٢٠ دقيقة اليوم لتضوي الشعلة</p>
@@ -182,6 +189,7 @@
       <div class="seg" role="tablist">
         <button class="seg-b" data-ttab="timer" aria-selected="true">المؤقت</button>
         <button class="seg-b" data-ttab="sched" aria-selected="false">جدولي</button>
+        <button class="seg-b" data-ttab="report" aria-selected="false">تقريري</button>
       </div>
 
       <div id="pane-timer">
@@ -242,6 +250,17 @@
         </div>
         <div class="card"><b>جدولي الأسبوعي</b><div id="scList" class="stack tight" style="margin-top:10px"></div></div>
       </div>
+
+      <div id="pane-report" hidden>
+        <div class="card">
+          <div class="row between"><b>تقرير الأسبوع</b><span class="pill" id="rpRange"></span></div>
+          <div class="cd-num"><b id="rpTotal">٠</b><span>دقيقة</span></div>
+          <p class="small muted" id="rpSub"></p>
+        </div>
+        <div class="card"><b>دقائق كل يوم</b><div id="rpDays" class="stack tight" style="margin-top:10px"></div></div>
+        <div class="card"><b>حسب المادة</b><div id="rpSubs" class="stack tight" style="margin-top:10px"></div></div>
+        <div class="card"><b>امتحانات هالأسبوع</b><div id="rpExams" class="stack tight" style="margin-top:10px"></div></div>
+      </div>
     </section>
 
     <!-- ===== تقدمي ===== -->
@@ -289,7 +308,6 @@
 
       <div class="card">
         <div class="row between"><b>مكتبة المنصة</b><span class="small muted" id="libCount"></span></div>
-        <p class="small muted" id="libStudentNote">ملفات المنصة للقراءة والفتح. الرفع لصاحب المنصة بس.</p>
         <label class="f" style="margin-top:6px"><span>ابحث عن ملزمة</span><input id="libSearch" placeholder="اكتب اسم الملزمة أو الوحدة…" autocomplete="off"></label>
         <div class="chips" id="libFilters"></div>
         <div id="libList" class="stack tight" style="margin-top:10px"></div>
@@ -342,17 +360,6 @@
         </div>
       </div>
 
-      <div class="card">
-        <b>أدوات الدراسة</b>
-        <div class="grid2" style="margin-top:10px">
-          <button class="tile" data-go="cards"><svg class="i big"><use href="#i-cards"/></svg><b>بطاقات المراجعة</b><span class="small muted">تكرار متباعد</span></button>
-          <button class="tile" data-go="mistakes"><svg class="i big"><use href="#i-x"/></svg><b>بنك الأخطاء</b><span class="small muted">غلطاتك بمكان</span></button>
-          <button class="tile" data-go="exams"><svg class="i big"><use href="#i-exam"/></svg><b>بنك الأسئلة والامتحانات</b><span class="small muted">تصحيح تلقائي</span></button>
-          <button class="tile" data-go="report"><svg class="i big"><use href="#i-chart"/></svg><b>تقرير الأسبوع</b><span class="small muted">مذاكرتك بالأرقام</span></button>
-          <button class="tile" data-go="wall"><svg class="i big"><use href="#i-doc"/></svg><b>الحائط الخاص</b><span class="small muted">مساحتك انت</span></button>
-        </div>
-      </div>
-
       <div class="card stack">
         <b>الحساب</b>
         <p class="small muted">بياناتك محفوظة على جهازك الآن. التزامن السحابي والمكتبة المشتركة بينفتحوا مع النسخة الكاملة.</p>
@@ -363,59 +370,12 @@
         <button class="btn danger" id="delAccBtn" style="margin-top:8px">حذف الحساب من هذا الجهاز</button>
       </div>
 
-      <p class="ver" id="appVer">الإصدار ١٠</p>
+      <p class="ver" id="appVer">الإصدار ١١</p>
       <p class="credit">منصة My Path التعليمية — إعداد <b>م. مراد حسن</b></p>
     </section>
 
 
-    <!-- ===== بطاقات المراجعة ===== -->
-    <section class="view" id="v-cards" hidden>
-      <div class="card stack">
-        <div class="row between"><b>بطاقات المراجعة</b><span class="pill" id="cardsDue">٠ مستحقة</span></div>
-        <p class="small muted">البطاقة اللي تعرفها بترجع بعد فترة أطول، واللي بتنساها بترجع بسرعة.</p>
-        <div id="cardsStudy" hidden>
-          <div class="flash" id="flashCard">
-            <b id="flashFront"></b>
-            <span class="flash-back" id="flashBack" hidden></span>
-          </div>
-          <div class="row" style="margin-top:10px">
-            <button class="btn danger grow" id="cardWrong" hidden>ما عرفتها</button>
-            <button class="btn primary grow" id="cardRight" hidden>عرفتها</button>
-          </div>
-          <button class="btn ghost" id="cardShow" style="margin-top:8px">اعرض الجواب</button>
-          <p class="small muted center" id="cardProg"></p>
-        </div>
-        <button class="btn primary" id="cardsStart">ابدأ المراجعة</button>
-      </div>
-      <div class="card stack">
-        <b>أضف بطاقة</b>
-        <div class="grid2">
-          <label class="f"><span>المادة</span><select id="cdSubject"></select></label>
-          <label class="f"><span>الدرس (اختياري)</span><input id="cdUnit" maxlength="40" placeholder="مثال: التزايد والتناقص"></label>
-        </div>
-        <label class="f"><span>الوجه (السؤال)</span><textarea id="cdFront" rows="2" placeholder="مثال: شو شرط النقطة الحرجة؟" maxlength="300"></textarea></label>
-        <label class="f"><span>الظهر (الجواب)</span><textarea id="cdBack" rows="2" placeholder="الجواب المختصر" maxlength="300"></textarea></label>
-        <button class="btn primary" id="cdAdd">احفظ البطاقة</button>
-        <div id="cdList" class="stack tight"></div>
-      </div>
-    </section>
 
-    <!-- ===== بنك الأخطاء ===== -->
-    <section class="view" id="v-mistakes" hidden>
-      <div class="card stack">
-        <div class="row between"><b>بنك الأخطاء</b><span class="pill" id="msCount">٠</span></div>
-        <p class="small muted">كل سؤال بتغلط فيه سجّله هون وراجعه قبل الامتحان. أخطاء الامتحانات الإلكترونية بتنزل هون لحالها.</p>
-        <div class="grid2">
-          <label class="f"><span>المادة</span><select id="msSubject"></select></label>
-          <label class="f"><span>الدرس (اختياري)</span><input id="msUnit" maxlength="40"></label>
-        </div>
-        <label class="f"><span>السؤال</span><textarea id="msQ" rows="2" maxlength="400"></textarea></label>
-        <label class="f"><span>غلطتي</span><textarea id="msWrong" rows="2" maxlength="300" placeholder="شو عملت غلط"></textarea></label>
-        <label class="f"><span>الجواب الصح</span><textarea id="msRight" rows="2" maxlength="300"></textarea></label>
-        <button class="btn primary" id="msAdd">احفظ الخطأ</button>
-      </div>
-      <div class="card"><div id="msList" class="stack tight"></div></div>
-    </section>
 
     <!-- ===== بنك الأسئلة والامتحانات ===== -->
     <section class="view" id="v-exams" hidden>
@@ -458,28 +418,7 @@
       </div>
     </section>
 
-    <!-- ===== التقرير الأسبوعي ===== -->
-    <section class="view" id="v-report" hidden>
-      <div class="card">
-        <div class="row between"><b>تقرير الأسبوع</b><span class="pill" id="rpRange"></span></div>
-        <div class="cd-num"><b id="rpTotal">٠</b><span>دقيقة</span></div>
-        <p class="small muted" id="rpSub"></p>
-      </div>
-      <div class="card"><b>دقائق كل يوم</b><div id="rpDays" class="stack tight" style="margin-top:10px"></div></div>
-      <div class="card"><b>حسب المادة</b><div id="rpSubs" class="stack tight" style="margin-top:10px"></div></div>
-      <div class="card"><b>امتحانات هالأسبوع</b><div id="rpExams" class="stack tight" style="margin-top:10px"></div></div>
-    </section>
 
-    <!-- ===== الحائط الخاص ===== -->
-    <section class="view" id="v-wall" hidden>
-      <div class="card stack">
-        <div class="row between"><b>الحائط الخاص</b><span class="pill">لك وحدك</span></div>
-        <p class="small muted">مساحتك انت لحالك، ما حدا بيشوفها. اكتب أفكارك وأسئلتك وشو مضايقك، وارجع اقرأها بعدين.</p>
-        <label class="f"><span>اكتب</span><textarea id="wlText" rows="3" placeholder="اكتب اللي ببالك…" maxlength="1000"></textarea></label>
-        <button class="btn primary" id="wlAdd">انشر على حائطي</button>
-      </div>
-      <div class="card"><div id="wlList" class="stack tight"></div></div>
-    </section>
 
   </main>
 
@@ -506,12 +445,12 @@
 
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script>window.__MP_BUILD = 10;</script>
-<script src="app.js?v=10"></script>
+<script>window.__MP_BUILD = 11;</script>
+<script src="app.js?v=11"></script>
 <script>
 /* لو النسخة القديمة من app.js لسا عالقة بالكاش، منعمل تحديث مرة وحدة */
 setTimeout(function () {
-  if (window.__MP_BUILD_OK === 10) return;
+  if (window.__MP_BUILD_OK === 11) return;
   try {
     if (sessionStorage.getItem('mp-fresh') === '1') return;
     sessionStorage.setItem('mp-fresh', '1');

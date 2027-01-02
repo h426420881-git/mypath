@@ -43,7 +43,7 @@
   }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function todayKey(d) { d = d || new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
-  var BUILD = 10;
+  var BUILD = 11;
   var MAX_MB = 25;
   function arNum(n) { return String(n).replace(/\d/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; }); }
   function qWord(n) { return arNum(n) + ((n >= 3 && n <= 10) ? ' أسئلة' : ' سؤال'); }
@@ -221,9 +221,6 @@
       chat: [],           // [{who, text, att}]
       pomo: { focus: 25, short: 5, long: 15, round: 4 },
       notif: { on: false, log: {} },
-      cards: [],          // [{id, subject, unit, front, back, box, due}]
-      mistakes: [],       // [{id, subject, unit, q, wrong, right, date, fixed}]
-      wall: [],           // [{id, text, date}]
       qbank: JSON.parse(JSON.stringify(DEMO_Q)),
       attempts: []        // [{id, subject, date, score, total, pct}]
     };
@@ -330,7 +327,7 @@
       else b.removeAttribute('aria-current');
     });
     var titles = { home: 'الرئيسية', assistant: 'المساعد الدراسي', timer: 'الجدول والمؤقت', progress: 'تقدمي', library: 'المكتبة', more: 'المزيد',
-      cards: 'بطاقات المراجعة', mistakes: 'بنك الأخطاء', exams: 'بنك الأسئلة والامتحانات', report: 'تقرير الأسبوع', wall: 'الحائط الخاص' };
+      exams: 'امتحاناتي' };
     $('#hdrTitle').textContent = titles[v] || 'My Path';
     window.scrollTo(0, 0);
     if (v === 'home') renderHome();
@@ -339,11 +336,7 @@
     if (v === 'library') renderLibrary();
     if (v === 'more') renderMore();
     if (v === 'assistant') renderChat();
-    if (v === 'cards') renderCards();
-    if (v === 'mistakes') renderMistakes();
     if (v === 'exams') renderExams();
-    if (v === 'report') renderReport();
-    if (v === 'wall') renderWall();
   }
 
   /* ---------------- الرئيسية ---------------- */
@@ -367,11 +360,33 @@
     if ($('#cdJourney')) $('#cdJourney').textContent = 'قطعت ' + arNum(done) + '% من رحلة التوجيهي';
 
     $('#streakPill').textContent = arNum(S.streak.count || 0) + ' يوم';
+    renderHomeExams();
   }
 
   function todayMinutes() {
     var t = S.log[todayKey()] || {};
     return Object.keys(t).reduce(function (a, k) { return a + t[k]; }, 0);
+  }
+
+  /* ---------------- امتحاناتي (الرئيسية) ---------------- */
+  function renderHomeExams() {
+    var subs = [], total = 0;
+    Object.keys(S.qbank || {}).forEach(function (k) {
+      var n = (S.qbank[k] || []).length;
+      if (n) { subs.push({ name: k, n: n }); total += n; }
+    });
+    if ($('#hxCount')) $('#hxCount').textContent = qWord(total);
+    var rows = subs.map(function (s) {
+      return '<div class="lib-item"><span class="ic"><svg class="i"><use href="#i-exam"/></svg></span>' +
+        '<div class="grow"><b>' + esc(s.name) + '</b><span class="small muted">' + qWord(s.n) + '</span></div>' +
+        '<button class="link-b" data-exstart="' + esc(s.name) + '">ابدأ</button></div>';
+    });
+    var att = (S.attempts || []).slice(-3).reverse().map(function (x) {
+      return '<div class="row between small"><span>' + esc(x.subject) + ' · ' + esc(x.date) + '</span><b>' + arNum(x.pct) + '%</b></div>';
+    });
+    var html = rows.length ? rows.join('') : '<div class="empty">ما في أسئلة بعد. أول ما توصل الأسئلة بتنزل هون.</div>';
+    if (att.length) html += '<div class="stack tight" style="margin-top:8px"><span class="small muted">آخر نتائجك</span>' + att.join('') + '</div>';
+    if ($('#hxList')) $('#hxList').innerHTML = html;
   }
 
   /* ---------------- المساعد ---------------- */
@@ -531,8 +546,6 @@
     var isAdmin = !!S.admin;
     var uc = $('#libUploadCard');
     if (uc) uc.hidden = !isAdmin;
-    var sn = $('#libStudentNote');
-    if (sn) sn.hidden = isAdmin;
     var opts = S.subjects.map(function (s) { return '<option>' + esc(s) + '</option>'; }).join('');
     $('#libSubject').innerHTML = opts;
     var kinds = ['الكل'].concat(S.subjects);
@@ -548,7 +561,7 @@
     });
     $('#libCount').textContent = arNum((S.library || []).length) + ' ملف';
     if (!list.length) {
-      $('#libList').innerHTML = '<div class="empty">' + (q ? 'ما في نتائج لهالبحث.' : (isAdmin ? 'المكتبة فاضية. ارفع أول ملف.' : 'المكتبة فاضية لسا — صاحب المنصة بيرفع الملفات.')) + '</div>';
+      $('#libList').innerHTML = '<div class="empty">' + (q ? 'ما في نتائج لهالبحث.' : (isAdmin ? 'المكتبة فاضية. ارفع أول ملف.' : 'المكتبة فاضية لسا.')) + '</div>';
       return;
     }
     $('#libList').innerHTML = list.slice().reverse().map(function (f) {
@@ -696,99 +709,6 @@
     }
   }
 
-  /* ---------------- بطاقات المراجعة ---------------- */
-  var study = { list: [], i: 0, shown: false };
-  function cardsDue() {
-    var k = todayKey();
-    return (S.cards || []).filter(function (c) { return !c.due || c.due <= k; });
-  }
-  function renderCards() {
-    var opts = S.subjects.map(function (s) { return '<option>' + esc(s) + '</option>'; }).join('');
-    $('#cdSubject').innerHTML = opts;
-    var due = cardsDue();
-    $('#cardsDue').textContent = arNum(due.length) + ' مستحقة';
-    $('#cardsStart').hidden = !due.length;
-    $('#cardsStart').textContent = 'ابدأ المراجعة (' + arNum(due.length) + ')';
-    var all = (S.cards || []).slice().reverse();
-    if (!all.length) {
-      $('#cdList').innerHTML = '<div class="empty">ما في بطاقات بعد. أضف أول بطاقة من فوق.</div>';
-      return;
-    }
-    $('#cdList').innerHTML = all.map(function (c) {
-      return '<div class="lib-item"><span class="ic">' + arNum(c.box || 1) + '</span>' +
-        '<div class="grow"><b>' + esc(c.front) + '</b><span class="small muted">' + esc(c.subject) +
-        (c.unit ? ' · ' + esc(c.unit) : '') + ' · ' + dueLabel(c.due) + '</span></div>' +
-        '<button class="link-b" data-delcard="' + esc(c.id) + '">حذف</button></div>';
-    }).join('');
-  }
-  function startStudy() {
-    study.list = cardsDue().slice();
-    if (!study.list.length) return toast('ما في بطاقات مستحقة هلق');
-    study.i = 0; study.shown = false;
-    $('#cardsStudy').hidden = false;
-    drawCard();
-  }
-  function drawCard() {
-    var c = study.list[study.i];
-    if (!c) {
-      $('#cardsStudy').hidden = true;
-      toast('خلصت مراجعة البطاقات');
-      renderCards();
-      return;
-    }
-    $('#flashFront').textContent = c.front;
-    $('#flashBack').textContent = c.back;
-    $('#flashBack').hidden = !study.shown;
-    $('#cardShow').hidden = study.shown;
-    $('#cardRight').hidden = !study.shown;
-    $('#cardWrong').hidden = !study.shown;
-    $('#cardProg').textContent = 'بطاقة ' + arNum(study.i + 1) + ' من ' + arNum(study.list.length);
-  }
-  function gradeCard(known) {
-    var c = study.list[study.i];
-    if (!c) return;
-    var box = known ? Math.min(5, (c.box || 1) + 1) : 1;
-    var gaps = [0, 0, 1, 3, 7, 16];
-    var d = new Date();
-    d.setDate(d.getDate() + (gaps[box] || 1));
-    c.box = box;
-    c.due = todayKey(d);
-    saveUser();
-    study.i++; study.shown = false;
-    drawCard();
-  }
-
-  /* ---------------- بنك الأخطاء ---------------- */
-  function renderMistakes() {
-    var opts = S.subjects.map(function (s) { return '<option>' + esc(s) + '</option>'; }).join('');
-    $('#msSubject').innerHTML = opts;
-    var list = (S.mistakes || []).slice().reverse();
-    $('#msCount').textContent = arNum(list.length) + ' خطأ';
-    if (!list.length) {
-      $('#msList').innerHTML = '<div class="empty">بنك أخطائك فاضي. كل غلطة بتسجّلها هون بترجع تراجعها قبل الامتحان.</div>';
-      return;
-    }
-    $('#msList').innerHTML = list.map(function (m) {
-      return '<div class="mist-item' + (m.fixed ? ' fixed' : '') + '">' +
-        '<div class="row between"><b>' + esc(m.subject) + (m.unit ? ' · ' + esc(m.unit) : '') + '</b>' +
-        '<span class="small muted">' + esc(m.date) + '</span></div>' +
-        '<p class="small"><b>السؤال:</b> ' + esc(m.q) + '</p>' +
-        (m.wrong ? '<p class="small muted"><b>غلطتي:</b> ' + esc(m.wrong) + '</p>' : '') +
-        (m.right ? '<p class="small"><b>الصح:</b> ' + esc(m.right) + '</p>' : '') +
-        '<div class="row"><button class="btn ghost grow" data-fixms="' + esc(m.id) + '">' +
-        (m.fixed ? 'رجّعه للمراجعة' : 'خلصت مراجعته') + '</button>' +
-        '<button class="btn danger grow" data-delms="' + esc(m.id) + '">حذف</button></div></div>';
-    }).join('');
-  }
-  function addMistake(subject, unit, q, wrong, right) {
-    S.mistakes = S.mistakes || [];
-    S.mistakes.push({
-      id: 'x' + Date.now() + Math.random().toString(36).slice(2, 6),
-      subject: subject, unit: unit || '', q: q, wrong: wrong || '', right: right || '',
-      date: todayKey(), fixed: false
-    });
-  }
-
   /* ---------------- بنك الأسئلة والامتحانات ---------------- */
   var ex = { run: false, qs: [], picks: [], i: 0, left: 0, id: null, subject: '', total: 0 };
   function qbOf(subject) { return ((S.qbank || {})[subject] || []); }
@@ -887,7 +807,6 @@
     var pct = Math.round(score / ex.qs.length * 100);
     S.attempts = S.attempts || [];
     S.attempts.push({ id: 'a' + Date.now(), subject: ex.subject, date: todayKey(), score: score, total: ex.qs.length, pct: pct });
-    wrong.forEach(function (w) { addMistake(ex.subject, w.unit, w.q, w.pick || 'ما جاوبت', w.right); });
     saveUser();
     $('#exRun').hidden = true;
     if ($('#exSetup')) $('#exSetup').hidden = false;
@@ -942,16 +861,6 @@
     $('#rpExams').innerHTML = att.length ? att.slice().reverse().map(function (a) {
       return '<div class="row between small"><span>' + esc(a.subject) + ' · ' + esc(a.date) + '</span><b>' + arNum(a.pct) + '%</b></div>';
     }).join('') : '<div class="empty">ما في امتحانات هالأسبوع.</div>';
-  }
-
-  /* ---------------- الحائط الخاص ---------------- */
-  function renderWall() {
-    var list = (S.wall || []).slice().reverse();
-    $('#wlList').innerHTML = list.length ? list.map(function (w) {
-      return '<div class="mist-item"><div class="row between"><span class="small muted">' + esc(w.date) + '</span>' +
-        '<button class="link-b" data-delwall="' + esc(w.id) + '">حذف</button></div>' +
-        '<p class="small">' + esc(w.text) + '</p></div>';
-    }).join('') : '<div class="empty">حائطك فاضي. اكتب أول شي ببالك من فوق.</div>';
   }
 
   /* ---------------- الأحداث ---------------- */
@@ -1197,33 +1106,6 @@
       toast('انوقفت تنبيهات الجدول');
     });
 
-    // بطاقات المراجعة
-    $('#cdAdd').addEventListener('click', function () {
-      var f = $('#cdFront').value.trim(), b = $('#cdBack').value.trim();
-      if (!f || !b) return toast('اكتب وجه البطاقة وجوابها');
-      S.cards = S.cards || [];
-      S.cards.push({
-        id: 'c' + Date.now() + Math.random().toString(36).slice(2, 6),
-        subject: $('#cdSubject').value, unit: $('#cdUnit').value.trim(),
-        front: f, back: b, box: 1, due: todayKey()
-      });
-      $('#cdFront').value = ''; $('#cdBack').value = ''; $('#cdUnit').value = '';
-      saveUser(); renderCards(); toast('انحفظت البطاقة');
-    });
-    $('#cardsStart').addEventListener('click', startStudy);
-    $('#cardShow').addEventListener('click', function () { study.shown = true; drawCard(); });
-    $('#cardRight').addEventListener('click', function () { gradeCard(true); });
-    $('#cardWrong').addEventListener('click', function () { gradeCard(false); });
-
-    // بنك الأخطاء
-    $('#msAdd').addEventListener('click', function () {
-      var q = $('#msQ').value.trim();
-      if (!q) return toast('اكتب السؤال');
-      addMistake($('#msSubject').value, $('#msUnit').value.trim(), q, $('#msWrong').value.trim(), $('#msRight').value.trim());
-      $('#msQ').value = ''; $('#msWrong').value = ''; $('#msRight').value = ''; $('#msUnit').value = '';
-      saveUser(); renderMistakes(); toast('انحفظ الخطأ ببنك الأخطاء');
-    });
-
     // الامتحانات وبنك الأسئلة
     $('#exStart').addEventListener('click', startExam);
     $('#exPrev').addEventListener('click', function () { if (ex.i > 0) { ex.i--; drawExamQ(); } });
@@ -1256,14 +1138,8 @@
       toast(ok ? ('انضاف ' + arNum(ok) + ' سؤال') : 'ما انضاف ولا سؤال — تأكد من الصيغة');
     });
 
-    // الحائط الخاص
-    $('#wlAdd').addEventListener('click', function () {
-      var t = $('#wlText').value.trim();
-      if (!t) return toast('اكتب شي أول');
-      S.wall = S.wall || [];
-      S.wall.push({ id: 'w' + Date.now(), text: t, date: todayKey() });
-      $('#wlText').value = ''; saveUser(); renderWall(); toast('اننشر على حائطك');
-    });
+    // امتحاناتي من الرئيسية
+    $('#hxAll').addEventListener('click', function () { go('exams'); });
 
     // أزرار القوائم الجديدة
     document.addEventListener('click', function (ev) {
@@ -1277,28 +1153,21 @@
         });
         return;
       }
-      if ((t = ev.target.closest('[data-delcard]'))) {
-        S.cards = (S.cards || []).filter(function (c) { return c.id !== t.dataset.delcard; });
-        saveUser(); renderCards(); return;
-      }
-      if ((t = ev.target.closest('[data-delms]'))) {
-        S.mistakes = (S.mistakes || []).filter(function (m) { return m.id !== t.dataset.delms; });
-        saveUser(); renderMistakes(); return;
-      }
-      if ((t = ev.target.closest('[data-fixms]'))) {
-        (S.mistakes || []).forEach(function (m) { if (m.id === t.dataset.fixms) m.fixed = !m.fixed; });
-        saveUser(); renderMistakes(); return;
-      }
-      if ((t = ev.target.closest('[data-delwall]'))) {
-        S.wall = (S.wall || []).filter(function (w) { return w.id !== t.dataset.delwall; });
-        saveUser(); renderWall(); return;
-      }
       if ((t = ev.target.closest('[data-delq]'))) {
         var qid = t.dataset.delq;
         Object.keys(S.qbank || {}).forEach(function (k) {
           S.qbank[k] = (S.qbank[k] || []).filter(function (q) { return q.id !== qid; });
         });
         saveUser(); renderExams(); return;
+      }
+      if ((t = ev.target.closest('[data-exstart]'))) {
+        var subj = t.dataset.exstart;
+        go('exams');
+        setTimeout(function () {
+          var sel = $('#exSubject');
+          if (sel) { sel.value = subj; renderExams(); startExam(); }
+        }, 60);
+        return;
       }
       if ((t = ev.target.closest('[data-opt]'))) {
         if (!ex.run) return;
@@ -1313,6 +1182,8 @@
         $$('.seg-b[data-ttab]').forEach(function (x) { x.setAttribute('aria-selected', String(x === b)); });
         $('#pane-timer').hidden = b.dataset.ttab !== 'timer';
         $('#pane-sched').hidden = b.dataset.ttab !== 'sched';
+        $('#pane-report').hidden = b.dataset.ttab !== 'report';
+        if (b.dataset.ttab === 'report') renderReport();
       });
     });
   }
