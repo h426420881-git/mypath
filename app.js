@@ -110,7 +110,7 @@
   }
   function loadCloudExams() {
     if (!cloudOn()) return Promise.resolve(false);
-    return sbGet('/rest/v1/exams?select=id,subject,title,lesson&active=eq.true&order=created_at')
+    return sbGet('/rest/v1/exams?select=id,subject,title,lesson,url,source&active=eq.true&order=created_at')
       .then(function (rows) { CLOUD_EXAMS = Array.isArray(rows) ? rows : []; return true; })
       .catch(function () { return false; });
   }
@@ -126,7 +126,7 @@
   }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function todayKey(d) { d = d || new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
-  var BUILD = 16;
+  var BUILD = 17;
   var MAX_MB = 25;
   function arNum(n) { return String(n).replace(/\d/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; }); }
   function qWord(n) { return arNum(n) + ((n >= 3 && n <= 10) ? ' أسئلة' : ' سؤال'); }
@@ -458,8 +458,10 @@
     var rows = subjects.map(function (sub) {
       var exs = bySub[sub];
       var qn = exs.reduce(function (n, e) { return n + ((CLOUD_Q[e.id] || []).length); }, 0);
+      var ext = exs.filter(function (e) { return !!e.url; }).length;
+      var sub2 = arNum(exs.length) + ' امتحان' + (qn ? ' · ' + qWord(qn) : '') + (ext ? ' · ' + arNum(ext) + ' خارجي' : '');
       return '<div class="lib-item"><span class="ic"><svg class="i"><use href="#i-exam"/></svg></span>' +
-        '<div class="grow"><b>' + esc(sub) + '</b><span class="small muted">' + arNum(exs.length) + ' امتحان · ' + qWord(qn) + '</span></div>' +
+        '<div class="grow"><b>' + esc(sub) + '</b><span class="small muted">' + sub2 + '</span></div>' +
         '<button class="link-b" data-exopen="' + esc(sub) + '">افتح</button></div>';
     });
     if ($('#hxCount')) $('#hxCount').textContent = arNum((CLOUD_EXAMS || []).length) + ' امتحان';
@@ -844,6 +846,12 @@
     var html = Object.keys(bySub).map(function (sub) {
       var items = bySub[sub].map(function (e) {
         var n = examQs(e.id).length;
+        if (e.url) {
+          return '<div class="lib-item"><span class="ic"><svg class="i"><use href="#i-exam"/></svg></span>' +
+            '<div class="grow"><b>' + esc(e.title) + '</b><span class="small muted">امتحان خارجي' +
+            (e.lesson ? ' · ' + esc(e.lesson) : '') + (e.source ? ' · ' + esc(e.source) : '') + '</span></div>' +
+            '<button class="link-b" data-exlink="' + esc(e.url) + '">افتح</button></div>';
+        }
         return '<div class="lib-item"><span class="ic"><svg class="i"><use href="#i-exam"/></svg></span>' +
           '<div class="grow"><b>' + esc(e.title) + '</b><span class="small muted">' + qWord(n) +
           (e.lesson ? ' · ' + esc(e.lesson) : '') + '</span></div>' +
@@ -1402,6 +1410,12 @@
       }
       if ((t = ev.target.closest('[data-exopen]'))) {
         go('exams');
+        return;
+      }
+      if ((t = ev.target.closest('[data-exlink]'))) {
+        ev.preventDefault();
+        var lu = t.dataset.exlink;
+        if (lu) { var lw = window.open(lu, '_blank'); if (!lw) location.href = lu; }
         return;
       }
       if ((t = ev.target.closest('[data-opt]'))) {
