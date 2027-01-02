@@ -43,7 +43,7 @@
   }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function todayKey(d) { d = d || new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
-  var BUILD = 9;
+  var BUILD = 10;
   var MAX_MB = 25;
   function arNum(n) { return String(n).replace(/\d/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; }); }
   function qWord(n) { return arNum(n) + ((n >= 3 && n <= 10) ? ' أسئلة' : ' سؤال'); }
@@ -1330,6 +1330,9 @@
   }
 
   function boot() {
+    window.__MP_BUILD_OK = BUILD;
+    var vEl0 = document.getElementById('appVer');
+    if (vEl0) vEl0.textContent = 'الإصدار ' + arNum(BUILD);
     $('#hdrDate').textContent = dateLine();
     setTimeout(function () { try { migrateLibrary(); } catch (e) {} }, 300);
     $('#avRow').innerHTML = avHtml(AVATARS[0]);
